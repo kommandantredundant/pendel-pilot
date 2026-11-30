@@ -2,7 +2,7 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
-## Unreleased
+## 0.5.0
 
 - **Usual connection (#30):** remember the connection you usually take, one per direction, with its weekdays (Mon–Fri to start with). Glance: long-press a connection, then "Remember as usual connection" on the big card; classic view and Planner: the calendar button on each connection. On its days the usual connection leads: Glance counts down to it, the classic view puts it on top, Planner highlights it and marks its planned time with a dashed line.
   - **Late:** from a delay you choose (+3, +5 or +10 min) a hint says so. If several connections are late and another one now leaves at about your usual time (within ±3, ±5 or ±10 min) and arrives at least 3 min earlier, the hint names it and marks it "leaves at your usual time"; in Glance, "Take this one" switches the countdown to it, with a way back.
