@@ -134,10 +134,12 @@ test("resolveRegular: a load that stops before it says nothing; after its time o
   assert.deepEqual(resolveRegular([], undefined, [...BOTH], NOW), { state: "none" });
 });
 
-test("resolveRegular: listed but out of reach is missed; the connection with the earliest arrival stands for it", () => {
+test("resolveRegular: listed but out of reach is en route until it arrives; the earliest arrival stands for it", () => {
   const regular = conn("RE 7", clock(7, 12));
-  const missedNow = NOW + 12 * 60_000; // 07:10, bike leave was 07:06
-  assert.deepEqual(resolveRegular([regular], RE7, [...BOTH], missedNow), { state: "missed", suggestion: regular });
+  const leftNow = NOW + 12 * 60_000; // 07:10, bike leave was 07:06
+  assert.deepEqual(resolveRegular([regular], RE7, [...BOTH], leftNow), { state: "enroute", suggestion: regular });
+  // Arrives 07:41.
+  assert.deepEqual(resolveRegular([regular], RE7, [...BOTH], MIDNIGHT + clock(7, 41) * 60_000), { state: "off" });
   const viaTransfer = conn("RE 7", clock(7, 12), 0, 20, "S 3"); // arrives 07:42
   const direct = conn("RE 7", clock(7, 12), 0, 35); // arrives 07:47
   const result = resolveRegular([direct, viaTransfer], RE7, [...BOTH], NOW);

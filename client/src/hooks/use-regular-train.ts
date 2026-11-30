@@ -5,6 +5,7 @@ import { DEFAULT_REGULAR_SECONDS, type InsertSettings, type RegularTrain } from 
 import { SETTINGS_QUERY_KEY, useSettings } from "@/hooks/use-settings";
 import { loadSettings, updateStoredSettings } from "@/lib/settings-storage";
 import type { TravelMode } from "@/lib/glance";
+import { berlinDate } from "@/lib/plan";
 import {
   isActiveOn,
   noLongerRuns,
@@ -158,7 +159,7 @@ export function useRegularResolution(
   );
 
   // Judged once per load, not on every tick: only "cancelled" and "seen" change what is stored.
-  const observed = resolution.state === "cancelled" ? "cancelled" : resolution.state === "active" || resolution.state === "missed" ? "seen" : undefined;
+  const observed = resolution.state === "cancelled" ? "cancelled" : resolution.state === "active" || resolution.state === "enroute" ? "seen" : undefined;
   useEffect(() => {
     if (!record || !train || !observed) return;
     writeStatus(direction, recordRegular(readStatus()[direction], train, resolution, Date.now()));
@@ -166,4 +167,41 @@ export function useRegularResolution(
   }, [record, train, observed, direction, journeys]);
 
   return { train, resolution, gone };
+}
+
+// --- "Not on it today" ------------------------------------------------------------------------------
+
+// Device-local: hiding a usual connection that is followed after its leave time, for the rest of the day.
+const DISMISSED_KEY = "pendelpilot.regular.dismissed.v1";
+const DISMISSED_EVENT = "pendelpilot:regular-dismissed";
+let dismissedMemory: Partial<Record<Direction, string>> | undefined;
+
+function readDismissed(): Partial<Record<Direction, string>> {
+  if (dismissedMemory) return dismissedMemory;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Whether the usual connection of a direction was hidden for today ("Not on it?"), and the way to hide it. */
+export function useRegularDismissed(direction: Direction, now: number): { dismissed: boolean; dismiss: () => void } {
+  const [stored, setStored] = useState(() => readDismissed()[direction]);
+  useEffect(() => {
+    const sync = () => setStored(readDismissed()[direction]);
+    window.addEventListener(DISMISSED_EVENT, sync);
+    return () => window.removeEventListener(DISMISSED_EVENT, sync);
+  }, [direction]);
+  const dismiss = useCallback(() => {
+    const next = { ...readDismissed(), [direction]: berlinDate(Date.now()) };
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    } catch {
+      dismissedMemory = next;
+    }
+    window.dispatchEvent(new Event(DISMISSED_EVENT));
+  }, [direction]);
+  return { dismissed: stored === berlinDate(now), dismiss };
 }

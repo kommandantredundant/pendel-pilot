@@ -410,3 +410,27 @@ export function usePlanJourneys(
     lastUpdated: query.dataUpdatedAt,
   };
 }
+
+/**
+ * Glance: the connections leaving from a followed connection's planned departure (a minute before it), so a remembered
+ * or usual connection stays loaded, with real-time tracks and transfers, after it has left and no longer appears in
+ * a load from now. Only while `enabled` (from shortly before it leaves until it has arrived).
+ */
+export function useFollowJourneys(destination: "work" | "home", plannedDeparture: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["transport", "follow", destination, plannedDeparture],
+    queryFn: async () =>
+      uniqueConnections(
+        await fetchJourneysAt(
+          destination,
+          { kind: "departure", time: new Date(Date.parse(plannedDeparture!) - 60_000).toISOString() },
+          { results: 3 }
+        )
+      ),
+    enabled: enabled && !!plannedDeparture,
+    refetchInterval: REFRESH_MS,
+    refetchIntervalInBackground: false,
+    staleTime: REFRESH_MS,
+    refetchOnWindowFocus: true,
+  });
+}

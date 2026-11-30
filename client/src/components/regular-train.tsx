@@ -243,7 +243,7 @@ export function RegularHint({
 
   if (resolution.state !== "active" || !resolution.late) {
     // Gone but not judged today (e.g. the load did not reach that far): still worth saying once it is clear.
-    return gone && resolution.state !== "active" && resolution.state !== "missed" ? (
+    return gone && resolution.state !== "active" && resolution.state !== "enroute" ? (
       <HintBox tone="info" className={className} title={fill(t("regular.hint.gone", language), { train: trainLabel(train) })} />
     ) : null;
   }

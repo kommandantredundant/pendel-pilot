@@ -69,12 +69,26 @@ test("pins saved without a departure still resolve, from their key", () => {
   assert.equal(resolvePin([suggestion("RE2", 5, 15)], old, "both", NOW).state, "active");
 });
 
-test("resolvePin reports a connection no counted mode can make any more as lost", () => {
+test("resolvePin follows a connection no counted mode can make any more until it arrives", () => {
   const missedOnFoot = suggestion("RE2", -10, 3);
   const pin = pinFor(missedOnFoot);
-  assert.deepEqual(resolvePin([missedOnFoot], pin, "walk", NOW), { state: "lost" });
+  assert.deepEqual(resolvePin([missedOnFoot], pin, "walk", NOW), { state: "enroute", suggestion: missedOnFoot });
   assert.equal(resolvePin([missedOnFoot], pin, "bike", NOW).state, "active");
   assert.equal(resolvePin([missedOnFoot], pin, "both", NOW).state, "active");
+  // Arrives at leaveBike + 40 = 43 min.
+  assert.deepEqual(resolvePin([missedOnFoot], pin, "walk", NOW + 43 * 60_000), { state: "done" });
+});
+
+test("a remembered connection that has left is unknown until the load from its departure is there", () => {
+  const left = suggestion("RE2", -20, -15); // departed at -5
+  const pin = pinFor(left);
+  const fromNow = [suggestion("RB89", 1, 10)];
+  assert.deepEqual(resolvePin(fromNow, pin, "both", NOW), { state: "unknown" });
+  assert.deepEqual(resolvePin([...fromNow, left], pin, "both", NOW, { departedLoaded: true }), { state: "enroute", suggestion: left });
+  // Loaded from its departure and still missing: broken or cancelled.
+  assert.deepEqual(resolvePin(fromNow, pin, "both", NOW, { departedLoaded: true }), { state: "lost" });
+  // Hours later it is over, loaded or not.
+  assert.deepEqual(resolvePin(fromNow, pin, "both", NOW + 5 * 60 * 60_000), { state: "done" });
 });
 
 test("resolvePin without a pin is none", () => {

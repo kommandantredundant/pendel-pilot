@@ -38,3 +38,10 @@ test("every regular-train text exists in English and German", () => {
   assert.ok(en.length > 0);
   assert.deepEqual([...de].sort(), [...en].sort());
 });
+
+test("every en-route text exists in English and German", () => {
+  const en = Object.keys(translations.en).filter((key) => key.startsWith("enroute."));
+  const de = Object.keys(translations.de).filter((key) => key.startsWith("enroute."));
+  assert.ok(en.length > 0);
+  assert.deepEqual([...de].sort(), [...en].sort());
+});

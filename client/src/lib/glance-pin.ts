@@ -1,5 +1,6 @@
 import type { CommuteSuggestion } from "@shared/routes";
 import { countedModes, modeStatus, type ModePreference } from "./glance";
+import { FOLLOW_MAX_MINUTES } from "./en-route";
 
 /** How long "Gemerkte Verbindung nicht mehr fahrbar" stays visible after a remembered connection is lost. */
 export const PIN_LOST_HINT_MS = 5 * 60_000;
@@ -34,10 +35,15 @@ export function pinFor(suggestion: CommuteSuggestion): GlancePin {
 
 export type PinResolution =
   | { state: "none" }
+  /** Still before leaving for it. */
   | { state: "active"; suggestion: CommuteSuggestion }
-  /** Missing although the load covered its departure (connection broken, train cancelled), or missed. */
+  /** Leave time passed, not yet arrived: followed until it arrives (you may be on it). */
+  | { state: "enroute"; suggestion: CommuteSuggestion }
+  /** Arrived, or so long ago that it is over: dropped without a hint. */
+  | { state: "done" }
+  /** Missing although the load covered its departure (connection broken, train cancelled). */
   | { state: "lost" }
-  /** Not part of this load (it did not reach that far); kept until a load says more. */
+  /** Not part of this load (it did not reach that far, or it left and is not loaded yet); kept until a load says more. */
   | { state: "unknown" };
 
 /** Planned departure of a pin (ISO 8601); pins saved before `departure` existed carry it in their key. */
@@ -45,21 +51,30 @@ export function pinDeparture(pin: GlancePin): string | undefined {
   return pin.departure ?? pin.key.split("@")[1]?.split(/[>|]/)[0];
 }
 
+/**
+ * What a remembered connection does at `now`. `suggestions` is the load from now plus, once it has left, the load from
+ * its own departure (`departedLoaded`): a load from now no longer lists a train that has left, so without the second
+ * load its absence says nothing.
+ */
 export function resolvePin(
   suggestions: CommuteSuggestion[],
   pin: GlancePin | undefined,
   preference: ModePreference,
-  now: number
+  now: number,
+  { departedLoaded = false }: { departedLoaded?: boolean } = {}
 ): PinResolution {
   if (!pin) return { state: "none" };
+  const departure = Date.parse(pinDeparture(pin) ?? "");
+  if (now > departure + FOLLOW_MAX_MINUTES * 60_000) return { state: "done" };
   const suggestion = suggestions.find((candidate) => pinKey(candidate) === pin.key);
   if (!suggestion) {
-    const departure = Date.parse(pinDeparture(pin) ?? "");
+    if (departure <= now && !departedLoaded) return { state: "unknown" };
     const covered = suggestions.some((candidate) => Date.parse(candidate.journey.departure) >= departure);
     return covered ? { state: "lost" } : { state: "unknown" };
   }
+  if (now >= Date.parse(suggestion.journey.arrival)) return { state: "done" };
   const reachable = countedModes(preference).some((mode) => modeStatus(suggestion, mode, now) !== "missed");
-  return reachable ? { state: "active", suggestion } : { state: "lost" };
+  return reachable ? { state: "active", suggestion } : { state: "enroute", suggestion };
 }
 
 /**

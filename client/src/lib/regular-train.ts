@@ -38,8 +38,8 @@ export type RegularResolution =
   | { state: "unknown" }
   /** Listed and still reachable. `better` only while it is late. */
   | { state: "active"; suggestion: CommuteSuggestion; delayMinutes: number; late: boolean; better?: CommuteSuggestion }
-  /** Listed, but it can no longer be made. */
-  | { state: "missed"; suggestion: CommuteSuggestion }
+  /** Listed, its leave time has passed and it has not arrived yet: followed until it arrives (you may be on it). */
+  | { state: "enroute"; suggestion: CommuteSuggestion }
   /**
    * Missing from a load that covered its departure: cancelled today or gone from the timetable (Transitous leaves
    * cancelled trips out). `fallback` is the reachable connection that arrives first.
@@ -109,8 +109,9 @@ function byArrival(a: CommuteSuggestion, b: CommuteSuggestion): number {
 }
 
 /**
- * What the regular train does today, judged on one load from now. Several connections may start with the regular
- * train (different transfers afterwards); the one arriving first stands for it.
+ * What the regular train does today, judged on one load from now (in Glance plus the load from its own departure, so
+ * it stays listed after it has left). Several connections may start with the regular train (different transfers
+ * afterwards); the one arriving first stands for it.
  */
 export function resolveRegular(
   suggestions: CommuteSuggestion[],
@@ -138,7 +139,9 @@ export function resolveRegular(
     return { state: "cancelled", ...(fallback ? { fallback } : {}) };
   }
 
-  if (!reachable(regular)) return { state: "missed", suggestion: regular };
+  if (!reachable(regular)) {
+    return now < ms(regular.journey.arrival) ? { state: "enroute", suggestion: regular } : { state: "off" };
+  }
 
   const delayMinutes = delayOf(regular);
   const late = delayMinutes * 60 >= thresholdSeconds;
@@ -197,7 +200,7 @@ export interface RegularStatus {
 export function recordRegular(status: RegularStatus | undefined, train: RegularTrain, resolution: RegularResolution, now: number): RegularStatus {
   const key = regularKey(train);
   const missing = status?.key === key ? status.missing : [];
-  if (resolution.state === "active" || resolution.state === "missed") return { key, missing: [] };
+  if (resolution.state === "active" || resolution.state === "enroute") return { key, missing: [] };
   if (resolution.state !== "cancelled") return { key, missing };
   const today = berlinDate(now);
   return { key, missing: missing.includes(today) ? missing : [...missing, today].slice(-GONE_AFTER_DAYS) };
