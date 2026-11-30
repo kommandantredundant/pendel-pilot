@@ -100,32 +100,50 @@ export function RegularTrainsSection({ language }: { language: Language }) {
   );
 }
 
-/** Folded view: one small read-only card per direction, the days as markers where "Remove" sits when open. */
+/**
+ * Folded view: one small read-only card per direction. The weekdays sit as markers in the top line, next to the
+ * direction; below them line, time and departure station.
+ */
 function OverviewTile({ direction, language }: { direction: Direction; language: Language }) {
   const regular = useRegularTrains();
+  const { data: settings } = useSettings();
   const train = regular.train(direction);
+  const station = direction === "work" ? settings?.homeStationName : settings?.workStationName;
   return (
     <div className="rounded-lg bg-secondary/60 px-3 py-2 space-y-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(DIRECTION_TITLE[direction], language)}</p>
+      <div className="flex items-center gap-2">
+        <p className="flex-1 min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {t(DIRECTION_TITLE[direction], language)}
+        </p>
+        {train && (
+          <>
+            <span className="sr-only">{daysLabel(train.days, language)}</span>
+            <span className="flex shrink-0 gap-[2px]" aria-hidden>
+              {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                <span
+                  key={day}
+                  className={cn(
+                    "w-[1.125rem] h-5 rounded-[3px] text-[10px] font-medium flex items-center justify-center",
+                    train.days.includes(day) ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"
+                  )}
+                >
+                  {/* Two letters fit the small marker in both languages (Mo, Tu … / Mo, Di …). */}
+                  {t(`regular.day.${day}`, language).slice(0, 2)}
+                </span>
+              ))}
+            </span>
+          </>
+        )}
+      </div>
       {train ? (
         <div className="flex items-center gap-2">
           <LinePill leg={{ lineName: train.lineName, departure: "", plannedDeparture: "", delay: null }} platformLabel="" />
           <span className="font-mono-numbers text-sm font-semibold">{train.departure}</span>
-          <span className="sr-only">{daysLabel(train.days, language)}</span>
-          <span className="ml-auto flex shrink-0 gap-[2px]" aria-hidden>
-            {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-              <span
-                key={day}
-                className={cn(
-                  "w-[1.125rem] h-5 rounded-[3px] text-[10px] font-medium flex items-center justify-center",
-                  train.days.includes(day) ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"
-                )}
-              >
-                {/* Two letters fit the small marker in both languages (Mo, Tu … / Mo, Di …). */}
-                {t(`regular.day.${day}`, language).slice(0, 2)}
-              </span>
-            ))}
-          </span>
+          {station && (
+            <span className="flex-1 min-w-0 truncate text-sm text-muted-foreground">
+              {fill(t("regular.dialog.from", language), { station })}
+            </span>
+          )}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">{t("regular.settings.none", language)}</p>
