@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { ChevronRight, Footprints, Bike, Check, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
 import { cn } from "./layout";
@@ -41,6 +42,12 @@ interface JourneyCardProps {
   index: number;
   /** Preferred way to the station for this direction: it comes first and stands out; "both" treats them equally. */
   preference?: ModePreference;
+  /** Frame the card: the regular train (blue) or the train suggested instead of it (orange). */
+  highlight?: "regular" | "better";
+  /** Line above the sections, e.g. the regular-train badge. */
+  label?: ReactNode;
+  /** Button in the top right corner, e.g. "Remember as regular train". */
+  action?: ReactNode;
 }
 
 const MODE_ICON: Record<TravelMode, LucideIcon> = { walk: Footprints, bike: Bike };
@@ -55,7 +62,7 @@ function modeOrder(preference: ModePreference): TravelMode[] {
  * Sections sit side by side from `sm` upwards and stack on phones, centred, separated by hairlines
  * instead of nested boxes. Colour is reserved for punctuality; transport modes use icons only.
  */
-export function JourneyCard({ journey, index, preference = "both" }: JourneyCardProps) {
+export function JourneyCard({ journey, index, preference = "both", highlight, label, action }: JourneyCardProps) {
   const { journey: j, finalDestinationType } = journey;
   const { language } = useLanguage();
   const now = Date.now();
@@ -66,8 +73,13 @@ export function JourneyCard({ journey, index, preference = "both" }: JourneyCard
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: index * 0.04 }}
-      className="bg-card rounded-xl border border-border/70 shadow-sm"
+      className={cn(
+        "relative bg-card rounded-xl border shadow-sm",
+        highlight === "regular" ? "border-primary/70 ring-1 ring-primary/40" : highlight === "better" ? "border-late/60 ring-1 ring-late/30" : "border-border/70"
+      )}
     >
+      {action && <div className="absolute right-1.5 top-1.5 z-10">{action}</div>}
+      {label && <div className="px-4 pt-3 pr-12 flex justify-center sm:justify-start">{label}</div>}
       <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] divide-y sm:divide-y-0 sm:divide-x divide-border/70">
         <Section label={t('journey.section.leave', language)}>
           <div className={MODE_GRID}>

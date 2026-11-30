@@ -19,6 +19,7 @@ import { isAppError } from "@/lib/app-error";
 import { useQuery } from "@tanstack/react-query";
 import { ACCESS_ME_KEY, fetchAccessMe } from "@/lib/access-client";
 import { ACCESS_HASH, AccessShareSection } from "@/components/access-share-section";
+import { RegularTrainsSection } from "@/components/regular-trains-section";
 
 import {
   Form,
@@ -63,8 +64,8 @@ export const ROUTING_HASH = "#routing";
 
 /**
  * Settings save themselves: every valid change is stored after a short pause, addresses when their field is left
- * (they are looked up with an external service). Order: view, long-distance trains, then routing (home and work)
- * in a section that is open during first setup or when arriving via ROUTING_HASH.
+ * (they are looked up with an external service). Order: view, long-distance trains, regular trains (once a profile
+ * exists), then routing (home and work) in a section that is open during first setup or when arriving via ROUTING_HASH.
  */
 export default function SettingsPage() {
   const { language, setLanguage } = useLanguage();
@@ -373,6 +374,9 @@ export default function SettingsPage() {
               />
             </CardContent>
           </Card>
+
+          {/* Regular trains: chosen on the dashboards, saved right away outside this form */}
+          {settings && <RegularTrainsSection language={language} />}
 
           {/* Routing: home and work in one section that opens on demand */}
           <Collapsible open={routingOpen} onOpenChange={setRoutingOpen} className="space-y-4">

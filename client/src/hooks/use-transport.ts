@@ -312,7 +312,7 @@ export function useJourneysWithRefresh(
   timePlanning: "now" | "later" = "now",
   arrivalDeparture: "arrival" | "departure" = "arrival",
   selectedTime: string = "",
-  /** Read at fetch time: planned departure the "now" list has to reach (the connection remembered in Glance). */
+  /** Read at fetch time: planned departure the "now" list has to reach (remembered connection, regular train). */
   through?: () => string | undefined
 ) {
   const query = useQuery({
@@ -343,8 +343,8 @@ const THROUGH_EXTRA_PAGES = 2;
 
 export interface PlanFetchOptions {
   /**
-   * Planned departure (ISO 8601) the list has to reach, e.g. of the connection remembered in Glance, so
-   * that connection is part of every load and not only when the first load happened to page far enough.
+   * Planned departure (ISO 8601) the list has to reach, e.g. of the connection remembered in Glance or of today's
+   * regular train, so it is part of every load and not only when the first load happened to page far enough.
    */
   through?: string;
 }
@@ -392,11 +392,13 @@ export function usePlanJourneys(
   anchor: JourneyAnchor,
   excludeLongDistance: boolean,
   /** Loaded per request; the planner shows as many of them as fit on screen. */
-  results: number
+  results: number,
+  /** Read at fetch time: planned departure a "now" load has to reach (the regular train, see fetchPlanJourneys). */
+  through?: () => string | undefined
 ) {
   const query = useQuery({
     queryKey: ["transport", "plan", destination, anchor, excludeLongDistance, results],
-    queryFn: () => fetchPlanJourneys(destination, anchor, excludeLongDistance, results),
+    queryFn: () => fetchPlanJourneys(destination, anchor, excludeLongDistance, results, Date.now, { through: through?.() }),
     placeholderData: keepPreviousData,
     refetchInterval: 300000,
     refetchIntervalInBackground: false,

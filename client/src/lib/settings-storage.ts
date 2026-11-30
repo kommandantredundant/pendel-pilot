@@ -1,4 +1,4 @@
-import { insertSettingsSchema } from "@shared/client-schema";
+import { insertSettingsSchema, REGULAR_FIELDS } from "@shared/client-schema";
 import type { InsertSettings } from "@shared/client-schema";
 
 const SETTINGS_STORAGE_KEY = "pendelpilot.settings.v1";
@@ -70,6 +70,26 @@ export function saveSettings(input: InsertSettings): InsertSettings {
 
   window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(validated));
   return validated;
+}
+
+/**
+ * The settings form does not hold the regular-train fields; they are written from the dashboards. Take them from the
+ * stored profile so a form save neither drops a regular train nor brings back one that was removed meanwhile.
+ */
+export function keepStoredRegularFields(settings: InsertSettings, stored: InsertSettings | null): InsertSettings {
+  if (!stored) return settings;
+  const result: Record<string, unknown> = { ...settings };
+  for (const field of REGULAR_FIELDS) {
+    if (stored[field] === undefined) delete result[field];
+    else result[field] = stored[field];
+  }
+  return result as InsertSettings;
+}
+
+/** Change the stored profile in place (outside the settings form); returns the saved profile, or null without one. */
+export function updateStoredSettings(update: (settings: InsertSettings) => InsertSettings): InsertSettings | null {
+  const current = loadSettings();
+  return current ? saveSettings(update(current)) : null;
 }
 
 export function clearSettings(): void {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clearSettings, isStorageAvailable, loadSettings, saveSettings } from "./settings-storage";
+import { clearSettings, isStorageAvailable, keepStoredRegularFields, loadSettings, saveSettings, updateStoredSettings } from "./settings-storage";
 
 const sampleSettings = {
   homeAddress: "Musterstraße 1, Berlin",
@@ -31,6 +31,8 @@ const sampleSettings = {
   stationModeFromHome: "bike",
   stationModeFromWork: "both",
   language: "de",
+  regularDelayThresholdSeconds: 300,
+  regularWindowSeconds: 600,
 } as const;
 
 const localStorageStub = (() => {
@@ -130,4 +132,38 @@ test("profiles saved before Glance existed load with Glance off and a spontaneou
   assert.equal(loaded?.planMode, 0);
   assert.equal(loaded?.stationModeFromHome, "both");
   assert.equal(loaded?.stationModeFromWork, "both");
+});
+
+test("a profile without regular-train fields loads with the default threshold and window", () => {
+  const { regularDelayThresholdSeconds: _t, regularWindowSeconds: _w, ...older } = sampleSettings;
+  window.localStorage.setItem("pendelpilot.settings.v1", JSON.stringify(older));
+  const loaded = loadSettings();
+  assert.equal(loaded?.regularDelayThresholdSeconds, 300);
+  assert.equal(loaded?.regularWindowSeconds, 300);
+  assert.equal(loaded?.regularTrainWork, undefined);
+});
+
+test("only the offered threshold choices are accepted", () => {
+  assert.throws(() => saveSettings({ ...sampleSettings, regularDelayThresholdSeconds: 240 }));
+});
+
+test("a form save keeps the stored regular trains instead of its own copy", () => {
+  const train = { lineName: "RE 7", departure: "07:12", days: [1, 2, 3, 4, 5] };
+  const stored = { ...sampleSettings, regularTrainWork: train, regularWindowSeconds: 180 };
+  // The form still holds an older regular train for "home" and the old window.
+  const form = { ...sampleSettings, regularTrainHome: { ...train, departure: "17:05" }, excludeFernverkehr: 0 };
+  const merged = keepStoredRegularFields(form, stored);
+  assert.deepEqual(merged.regularTrainWork, train);
+  assert.equal("regularTrainHome" in merged, false);
+  assert.equal(merged.regularWindowSeconds, 180);
+  assert.equal(merged.excludeFernverkehr, 0);
+  assert.equal(keepStoredRegularFields(form, null), form);
+});
+
+test("updateStoredSettings changes the stored profile, and does nothing without one", () => {
+  assert.equal(updateStoredSettings((settings) => settings), null);
+  saveSettings(sampleSettings);
+  const train = { lineName: "RB 48", departure: "17:22", days: [1, 3] };
+  updateStoredSettings((settings) => ({ ...settings, regularTrainHome: train }));
+  assert.deepEqual(loadSettings()?.regularTrainHome, train);
 });

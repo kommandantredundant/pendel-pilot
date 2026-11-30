@@ -9,6 +9,7 @@ Pendel-Pilot plans the daily commute. It combines a home address, home station, 
 - Every leg with track and real-time departure.
 - **Glance** — a mobile countdown to the next departure.
 - **Planner** — a desktop timeline for planning ahead.
+- **Regular train** — remember the train you usually take; Pendel-Pilot shows it first, says when it is late or does not run, and when another train now leaves at about its time and gets you there earlier.
 - Dark mode, German and English (following the browser language until you pick one), installable as a web app.
 
 See the [changelog](./CHANGELOG.md) for what changed in each release.

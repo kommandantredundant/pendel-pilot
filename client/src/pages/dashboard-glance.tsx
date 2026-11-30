@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { AlertTriangle, ArrowRight, Bike, Bookmark, ChevronRight, Footprints, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bike, Bookmark, CalendarClock, ChevronRight, Footprints, RefreshCw } from "lucide-react";
 import type { CommuteSuggestion } from "@shared/routes";
 import { useJourneysWithRefresh } from "@/hooks/use-transport";
 import { useSettings } from "@/hooks/use-settings";
 import { rememberedDeparture, useGlancePin } from "@/hooks/use-glance-pin";
+import { latest, regularThrough, useRegularResolution } from "@/hooks/use-regular-train";
+import { fill, RegularHint, trainLabel, useRegularDialog } from "@/components/regular-train";
+import { Button } from "@/components/ui/button";
+import { isRegular } from "@/lib/regular-train";
 import { useLongPress } from "@/hooks/use-long-press";
 import { ErrorDisplay } from "@/components/error-display";
 import { DepartureTime, LinePill } from "@/components/journey-card";
@@ -14,6 +18,7 @@ import { useLanguage } from "@/lib/language-context";
 import { t } from "@/lib/i18n";
 import {
   arriveTime,
+  countedModes,
   leaveTime,
   minutesOverdue,
   minutesUntil,
@@ -54,13 +59,13 @@ const ModeIcon = ({ mode, className }: { mode: TravelMode; className?: string })
 export function DashboardGlance({ destination }: { destination: "work" | "home" }) {
   const { language } = useLanguage();
   const { data: settings } = useSettings();
-  // Every load reaches the remembered connection, so it is always part of what Glance loads.
+  // Every load reaches the remembered connection and today's regular train, so both are part of what Glance loads.
   const { data: journeys, isLoading, isError, error, refresh, lastUpdated } = useJourneysWithRefresh(
     destination,
     "now",
     "arrival",
     "",
-    () => rememberedDeparture(destination)
+    () => latest(rememberedDeparture(destination), regularThrough(destination))
   );
   const now = useNow();
   const remembered = useGlancePin(destination);
@@ -70,6 +75,8 @@ export function DashboardGlance({ destination }: { destination: "work" | "home" 
   // Only judge the remembered connection on loaded data; on an error it is kept.
   const resolution = journeys && !isError ? resolvePin(journeys, remembered.current, preference, now) : undefined;
   const lost = resolution?.state === "lost";
+  const regular = useRegularResolution(destination, isError ? undefined : journeys, countedModes(preference), now);
+  const regularDialog = useRegularDialog(destination);
 
   // A remembered connection that cannot be made any more (missed, or no longer listed) is dropped.
   useEffect(() => {
@@ -79,7 +86,25 @@ export function DashboardGlance({ destination }: { destination: "work" | "home" 
   if (!settings) return null;
   const selection = journeys ? selectGlance(journeys, preference, now) : undefined;
   const pinned = resolution?.state === "active" ? resolution.suggestion : undefined;
-  const hero = pinned ?? selection?.next;
+  // The regular train leads while it can be made; if it does not run today, the connection arriving first takes over.
+  // A connection remembered for this trip (e.g. "Take this one") still comes first.
+  const regularHero =
+    regular.resolution.state === "active"
+      ? regular.resolution.suggestion
+      : regular.resolution.state === "cancelled"
+        ? regular.resolution.fallback
+        : undefined;
+  const hero = pinned ?? regularHero ?? selection?.next;
+  // Taken another connection while the regular train runs: say how the regular train is doing and offer the way back.
+  const regularActive = regular.resolution.state === "active" ? regular.resolution : undefined;
+  const showBack = !!pinned && !!regularActive && pinKey(regularActive.suggestion) !== pinKey(pinned);
+  const heroKind: HeroKind = pinned
+    ? showBack ? "instead" : "pinned"
+    : hero && hero === regularHero
+      ? regular.resolution.state === "active" ? "regular" : "instead"
+      : "next";
+  const arrivalMode: TravelMode = preference === "both" ? "bike" : preference;
+  const arrivalOf = (suggestion: CommuteSuggestion) => format(parseISO(arriveTime(suggestion, arrivalMode)), "HH:mm");
   // The list stays exactly as it is when a connection is remembered (no rows moving or appearing);
   // the remembered row is only highlighted.
   const later = selection?.later ?? [];
@@ -108,13 +133,49 @@ export function DashboardGlance({ destination }: { destination: "work" | "home" 
       {isLoading ? (
         <Skeleton className="h-72 w-full rounded-2xl bg-card border border-border/70" />
       ) : hero ? (
-        <HeroCard suggestion={hero} preference={preference} now={now} pinned={!!pinned} onToggle={() => toggle(hero)} />
+        <HeroCard
+          suggestion={hero}
+          preference={preference}
+          now={now}
+          kind={heroKind}
+          pinned={!!pinned}
+          onToggle={() => toggle(hero)}
+          onRegular={heroKind === "pinned" || heroKind === "regular" ? () => regularDialog.openFor(hero) : undefined}
+          regularLabel={isRegular(hero, regular.train) ? 'regular.edit' : 'regular.remember'}
+        />
       ) : (
         !isError && (
           <div className="bg-card rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">
             {t('glance.none', language)}
           </div>
         )
+      )}
+
+      {!pinned && (
+        <RegularHint
+          train={regular.train}
+          resolution={regular.resolution}
+          gone={regular.gone}
+          arrivalOf={arrivalOf}
+          onTake={remembered.pin}
+          fallbackText="glance"
+        />
+      )}
+
+      {showBack && regularActive && regular.train && (
+        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-2.5 flex items-center gap-3 text-sm">
+          <CalendarClock className="w-4 h-4 text-primary shrink-0" aria-hidden />
+          <span className="flex-1 min-w-0 text-foreground/90">
+            {fill(t('regular.hint.taken', language), {
+              train: trainLabel(regular.train),
+              delay: regularActive.delayMinutes,
+              arrival: arrivalOf(regularActive.suggestion),
+            })}
+          </span>
+          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => remembered.unpin()}>
+            {t('regular.hint.back', language)}
+          </Button>
+        </div>
       )}
 
       {selection?.alternative && preference !== "both" && (
@@ -128,13 +189,22 @@ export function DashboardGlance({ destination }: { destination: "work" | "home" 
       )}
 
       {!!later.length && (
-        <LaterList suggestions={later} preference={preference} now={now} pinnedKey={pinnedKey} onToggle={toggle} />
+        <LaterList
+          suggestions={later}
+          preference={preference}
+          now={now}
+          pinnedKey={pinnedKey}
+          onToggle={toggle}
+          isRegularRow={(suggestion) => isRegular(suggestion, regular.train)}
+        />
       )}
 
       {/* Long press is invisible, so say it until something has been remembered once. */}
       {!remembered.used && !!hero && (
         <p className="text-xs text-muted-foreground text-center">{t('glance.pin.hint', language)}</p>
       )}
+
+      {regularDialog.dialog}
 
       {/* Thumb zone: refresh sticks just above the bottom navigation and settles above the footer at the end. */}
       <div
@@ -251,18 +321,36 @@ function OtherModeLine({ suggestion, mode, now }: { suggestion: CommuteSuggestio
   );
 }
 
+/** What the big card shows: a remembered connection, the regular train, its stand-in today, or simply the next one. */
+type HeroKind = "pinned" | "regular" | "instead" | "next";
+
+const HERO_TITLE: Record<HeroKind, string> = {
+  pinned: 'glance.pinned',
+  regular: 'regular.label',
+  instead: 'regular.instead',
+  next: 'glance.next',
+};
+
 function HeroCard({
   suggestion,
   preference,
   now,
+  kind,
   pinned,
   onToggle,
+  onRegular,
+  regularLabel,
 }: {
   suggestion: CommuteSuggestion;
   preference: ModePreference;
   now: number;
+  kind: HeroKind;
+  /** Remembered for this trip (also when it stands in for the regular train). */
   pinned: boolean;
   onToggle: () => void;
+  /** Opens the regular-train dialog; only offered for a remembered connection or the regular train itself. */
+  onRegular?: () => void;
+  regularLabel: string;
 }) {
   const { language } = useLanguage();
   const { style: pressStyle, ...press } = useLongPress(onToggle);
@@ -279,17 +367,24 @@ function HeroCard({
       style={pressStyle}
       className={cn(
         "bg-card rounded-2xl border shadow-sm px-5 py-5 text-center select-none",
-        hurrying ? "border-hurry/70 ring-1 ring-hurry/40" : pinned ? "border-primary/70 ring-1 ring-primary/40" : "border-border/70"
+        hurrying
+          ? "border-hurry/70 ring-1 ring-hurry/40"
+          : kind === "pinned" || kind === "regular"
+            ? "border-primary/70 ring-1 ring-primary/40"
+            : kind === "instead"
+              ? "border-late/70 ring-1 ring-late/40"
+              : "border-border/70"
       )}
     >
       <h2
         className={cn(
           "text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5",
-          pinned ? "text-primary" : "text-muted-foreground"
+          kind === "pinned" || kind === "regular" ? "text-primary" : kind === "instead" ? "text-late" : "text-muted-foreground"
         )}
       >
         {pinned && <Bookmark className="w-3.5 h-3.5 fill-current" aria-hidden />}
-        {t(pinned ? 'glance.pinned' : 'glance.next', language)}
+        {kind === "regular" && <CalendarClock className="w-3.5 h-3.5" aria-hidden />}
+        {t(HERO_TITLE[kind], language)}
       </h2>
 
       {preference === "both" ? (
@@ -321,6 +416,18 @@ function HeroCard({
         {t('glance.arrive', language)}{" "}
         <span className="font-mono-numbers text-foreground/80">{format(parseISO(arriveTime(suggestion, arrivalMode)), "HH:mm")}</span>
       </p>
+      {onRegular && (
+        <button
+          type="button"
+          onClick={onRegular}
+          // A tap here must not count as the start of a long press on the card.
+          onPointerDown={(event) => event.stopPropagation()}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 h-9 text-xs font-medium text-primary hover:bg-primary-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <CalendarClock className="w-3.5 h-3.5" aria-hidden />
+          {t(regularLabel, language)}
+        </button>
+      )}
       <PinButton pinned={pinned} onToggle={onToggle} />
     </article>
   );
@@ -352,12 +459,14 @@ function LaterList({
   now,
   pinnedKey,
   onToggle,
+  isRegularRow,
 }: {
   suggestions: CommuteSuggestion[];
   preference: ModePreference;
   now: number;
   pinnedKey?: string;
   onToggle: (suggestion: CommuteSuggestion) => void;
+  isRegularRow: (suggestion: CommuteSuggestion) => boolean;
 }) {
   const { language } = useLanguage();
   return (
@@ -390,6 +499,7 @@ function LaterList({
                 preference={preference}
                 now={now}
                 pinned={key === pinnedKey}
+                regular={isRegularRow(suggestion)}
                 onToggle={() => onToggle(suggestion)}
               />
             );
@@ -405,14 +515,17 @@ function LaterRow({
   preference,
   now,
   pinned,
+  regular,
   onToggle,
 }: {
   suggestion: CommuteSuggestion;
   preference: ModePreference;
   now: number;
   pinned: boolean;
+  regular: boolean;
   onToggle: () => void;
 }) {
+  const { language } = useLanguage();
   const { style, ...press } = useLongPress(onToggle);
   return (
     // Same blue frame as the big card, drawn inside the row so the row height stays the same.
@@ -439,7 +552,10 @@ function LaterRow({
         );
       })}
       <td className="px-4 py-2.5 text-right text-xs font-mono-numbers text-muted-foreground">
-        <span className="block truncate">{suggestion.journey.legs.map((leg) => leg.lineName).join(" › ")}</span>
+        <span className="flex items-center justify-end gap-1 truncate">
+          {regular && <CalendarClock className="w-3 h-3 text-primary shrink-0" aria-label={t('regular.short', language)} />}
+          <span className="truncate">{suggestion.journey.legs.map((leg) => leg.lineName).join(" › ")}</span>
+        </span>
         <TrainDeparture leg={suggestion.journey.legs[0]} />
         <PinButton pinned={pinned} onToggle={onToggle} />
       </td>

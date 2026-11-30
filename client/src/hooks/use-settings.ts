@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { InsertSettings } from "@shared/client-schema";
-import { loadSettings, saveSettings } from "@/lib/settings-storage";
+import { keepStoredRegularFields, loadSettings, saveSettings } from "@/lib/settings-storage";
 import { resolveAddressCoordinates } from "@/lib/address-coordinates";
 import { isAppError } from "@/lib/app-error";
 import type { Language } from "@/lib/i18n";
@@ -15,7 +15,7 @@ export function saveErrorMessage(error: unknown, language: Language): string {
   return error instanceof Error && error.message ? `${fallback}: ${error.message}` : fallback;
 }
 
-const SETTINGS_QUERY_KEY = ["local-settings"];
+export const SETTINGS_QUERY_KEY = ["local-settings"];
 
 export function useSettings() {
   return useQuery({
@@ -36,7 +36,8 @@ export function useSaveSettings() {
   return useMutation({
     mutationFn: async ({ settings, force = false }: { settings: InsertSettings; force?: boolean }) => {
       const coordinates = await resolveAddressCoordinates(settings, loadSettings(), force);
-      return saveSettings({ ...settings, ...coordinates });
+      // Read the profile again after the lookup: a regular train may have changed in the meantime.
+      return saveSettings(keepStoredRegularFields({ ...settings, ...coordinates }, loadSettings()));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
