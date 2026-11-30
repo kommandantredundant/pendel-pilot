@@ -6,6 +6,28 @@ export const MAX_FIXED_SECONDS = 3 * 60 * 60;
 /** Longest buffer, in seconds (60 min). */
 export const MAX_BUFFER_SECONDS = 60 * 60;
 
+/** Choices for the regular-train delay threshold and the "at your usual time" window, in seconds. */
+export const REGULAR_SECONDS_CHOICES = [180, 300, 600] as const;
+export const DEFAULT_REGULAR_SECONDS = 300;
+
+/**
+ * The train someone usually takes in one direction ("Stammzug"). It is identified by the first train's line and its
+ * planned departure as Berlin wall-clock time, so delays never change it and the same train is found on other days.
+ * `days` are ISO weekdays (1 = Monday … 7 = Sunday) on which it applies.
+ */
+export const regularTrainSchema = z.object({
+  lineName: z.string().min(1),
+  departure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  days: z.array(z.number().int().min(1).max(7)).max(7),
+});
+export type RegularTrain = z.infer<typeof regularTrainSchema>;
+
+const regularSeconds = z
+  .number()
+  .int()
+  .refine((value) => (REGULAR_SECONDS_CHOICES as readonly number[]).includes(value))
+  .default(DEFAULT_REGULAR_SECONDS);
+
 const bufferSeconds = z.number().int().min(0).max(MAX_BUFFER_SECONDS).default(0);
 const flag = z.number().int().min(0).max(1).default(0);
 const fixedSeconds = z.number().int().min(0).max(MAX_FIXED_SECONDS).optional();
@@ -60,6 +82,13 @@ export const settingsObjectSchema = z.object({
   stationModeFromHome: z.enum(["walk", "bike", "both"]).default("both"),
   stationModeFromWork: z.enum(["walk", "bike", "both"]).default("both"),
   language: z.enum(["en", "de"]).default("en"),
+  // Regular train per direction, set from the dashboards (not from the settings form; see REGULAR_FIELDS).
+  regularTrainWork: regularTrainSchema.optional(),
+  regularTrainHome: regularTrainSchema.optional(),
+  // Delay of the regular train from which a hint appears.
+  regularDelayThresholdSeconds: regularSeconds,
+  // How far from the regular train's planned departure another train may leave to count as "at your usual time".
+  regularWindowSeconds: regularSeconds,
 
   // When homeAddress/workAddress were last resolved to coordinates via /api/addresses/geocode.
   // Walk/bike durations are calculated by the backend (OSRM) on every journey request.
@@ -72,6 +101,17 @@ export const settingsObjectSchema = z.object({
   homeAddressLabel: z.string().optional(),
   workAddressLabel: z.string().optional(),
 });
+
+/**
+ * Fields written directly from the dashboards and the regular-train section, outside the settings form. A save of
+ * the settings form always keeps their stored values, so it never brings back a regular train removed meanwhile.
+ */
+export const REGULAR_FIELDS = [
+  "regularTrainWork",
+  "regularTrainHome",
+  "regularDelayThresholdSeconds",
+  "regularWindowSeconds",
+] as const;
 
 export type Side = "home" | "work";
 export type SideMode = "walk" | "bike";

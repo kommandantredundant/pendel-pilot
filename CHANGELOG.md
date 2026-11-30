@@ -2,6 +2,16 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
+## 0.5.0
+
+- **Usual connection (#30):** remember the connection you usually take, one per direction, with its weekdays (Mon–Fri to start with). Glance: long-press a connection, then "Remember as usual connection" on the big card; classic view and Planner: the calendar button on each connection. On its days the usual connection leads: Glance counts down to it, the classic view puts it on top, Planner highlights it and marks its planned time with a dashed line.
+  - **Late:** from a delay you choose (+3, +5 or +10 min) a hint says so. If several connections are late and another one now leaves at about your usual time (within ±3, ±5 or ±10 min) and arrives at least 3 min earlier, the hint names it and marks it "leaves at your usual time"; in Glance, "Take this one" switches the countdown to it, with a way back.
+  - **Not running:** if your usual connection is missing although its departure time was loaded, Glance switches to the connection that arrives first and says why. After three days without it, Pendel-Pilot says it seems to have stopped running (e.g. after a timetable change) and suggests remembering a new one; it never picks one on its own.
+  - **Planner centres on it:** for "now", from an hour before your usual connection until it has left, the rows are centred on it, so earlier connections that are running late show up around it.
+  - **Settings:** a new "Usual connections" section, folded by default: folded it shows a small card per direction with line, time and days (or "No connection chosen"); open, it changes the days, removes a connection (with undo) and holds the two values above. Everything stays on this device; there are no notifications while the app is closed.
+- **"Remembered connection":** the big card in Glance now says "Remembered connection" instead of "Your connection", next to "Your usual connection".
+- **Followed until it arrives:** a remembered connection no longer disappears once its leave time has passed, so at the station and on the train you still see your track, delays and the next transfer. From its leave time Glance shows the next step instead of a leave countdown: "Departs in 4 min" with line and track, on the train "Change in 14 min" at the transfer station with the next train, its track and the minutes to change, and on the last train "Arriving in". It is dropped when it arrives, or with the known hint when it breaks or is cancelled. The usual connection is followed the same way on its days. Below it, "Missed it?" (remembered) or "Not on it today?" (usual) names the next connection you can still make, and "Hide" ends the following (for the usual connection, for today). To keep a train that has left on screen, Glance also loads it from its planned departure, from 10 minutes before it leaves until it arrives.
+
 ## 0.4.1
 
 - **Invited people show up in the list:** in "Share access" the list of invited people stayed empty on the live site: Cloudflare's listing of stored entries did not return them. The list is now kept as one entry of its own, and a new invitation appears in it right away. Invitations made with 0.4.0 keep working but may be missing from the list; invite those people again to see them there.

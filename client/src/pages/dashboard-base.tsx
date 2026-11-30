@@ -1,11 +1,16 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { Fragment, useState, useRef, useEffect, useMemo } from "react";
+import type { CommuteSuggestion } from "@shared/routes";
 import { Link } from "wouter";
 import { Settings as SettingsIcon, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { JOURNEY_RESULTS, useJourneysWithRefresh } from "@/hooks/use-transport";
 import { useNowRefill } from "@/hooks/use-now-refill";
 import { countedModes, type ModePreference } from "@/lib/glance";
-import { reachableBy, selectNowRows } from "@/lib/plan";
+import { connectionKey, reachableBy, selectNowRows } from "@/lib/plan";
+import { regularThrough, useRegularResolution } from "@/hooks/use-regular-train";
+import { RegularBadge, RegularButton, RegularHint, useRegularDialog } from "@/components/regular-train";
+import { isRegular } from "@/lib/regular-train";
+import { format, parseISO } from "date-fns";
 import { useSettings as useUserConfig } from "@/hooks/use-settings";
 import { JourneyCard } from "@/components/journey-card";
 import { ErrorDisplay } from "@/components/error-display";
@@ -57,7 +62,9 @@ export function DashboardBase({ destination }: DashboardBaseProps) {
     destination,
     timePlanning,
     arrivalDeparture,
-    selectedTime || "00:00"
+    selectedTime || "00:00",
+    // "Now" always reaches today's regular train, so it can lead the list.
+    () => regularThrough(destination)
   );
 
   // "Now" shows only what can still be made with the usual way to the station (both when spontaneous),
@@ -66,11 +73,23 @@ export function DashboardBase({ destination }: DashboardBaseProps) {
   const preference: ModePreference =
     (destination === "work" ? settings?.stationModeFromHome : settings?.stationModeFromWork) ?? "both";
   const modes = countedModes(preference);
-  const shown = useMemo(
-    () => (journeys && timePlanning === "now" ? selectNowRows(journeys, modes, now, JOURNEY_RESULTS) : journeys),
+  const isNow = timePlanning === "now";
+  const regular = useRegularResolution(destination, isError ? undefined : journeys, modes, now, { enabled: isNow, record: isNow });
+  const regularDialog = useRegularDialog(destination);
+  const regularSuggestion = regular.resolution.state === "active" ? regular.resolution.suggestion : undefined;
+  const better = regular.resolution.state === "active" ? regular.resolution.better : undefined;
+  const shown = useMemo(() => {
+    if (!journeys || !isNow) return journeys;
+    const rows = selectNowRows(journeys, modes, now, JOURNEY_RESULTS);
+    // The regular train leads the list while it can be made.
+    if (!regularSuggestion) return rows;
+    const key = connectionKey(regularSuggestion);
+    return [regularSuggestion, ...rows.filter((suggestion) => connectionKey(suggestion) !== key)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [journeys, timePlanning, preference, now]
-  );
+  }, [journeys, isNow, preference, now, regularSuggestion]);
+  const arrivalMode = preference === "walk" ? "walk" : "bike";
+  const arrivalOf = (suggestion: CommuteSuggestion) =>
+    format(parseISO(arrivalMode === "walk" ? suggestion.arriveWalkTime : suggestion.arriveBikeTime), "HH:mm");
   useNowRefill({
     active: timePlanning === "now",
     hasData: !!journeys,
@@ -259,18 +278,39 @@ export function DashboardBase({ destination }: DashboardBaseProps) {
               key="list"
               className="space-y-3"
             >
-              {shown?.map((journey: any, index: number) => (
-                <JourneyCard
-                  key={index}
-                  journey={journey}
-                  index={index}
-                  preference={destination === "work" ? settings.stationModeFromHome : settings.stationModeFromWork}
-                />
-              ))}
+              {isNow && regular.resolution.state !== "active" && (
+                <RegularHint train={regular.train} resolution={regular.resolution} gone={regular.gone} arrivalOf={arrivalOf} />
+              )}
+              {shown?.map((journey, index) => {
+                const regularCard = isRegular(journey, regular.train);
+                const betterCard = !!better && connectionKey(journey) === connectionKey(better);
+                return (
+                  <Fragment key={`${connectionKey(journey)}#${index}`}>
+                    <JourneyCard
+                      journey={journey}
+                      index={index}
+                      preference={destination === "work" ? settings.stationModeFromHome : settings.stationModeFromWork}
+                      highlight={regularCard ? "regular" : betterCard ? "better" : undefined}
+                      label={
+                        regularCard && regular.train ? (
+                          <RegularBadge train={regular.train} />
+                        ) : betterCard ? (
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-late">{t('regular.tag.better', language)}</span>
+                        ) : undefined
+                      }
+                      action={<RegularButton isRegular={regularCard} onClick={() => regularDialog.openFor(journey)} />}
+                    />
+                    {journey === regularSuggestion && (
+                      <RegularHint train={regular.train} resolution={regular.resolution} gone={regular.gone} arrivalOf={arrivalOf} />
+                    )}
+                  </Fragment>
+                );
+              })}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+      {regularDialog.dialog}
     </div>
   );
 }

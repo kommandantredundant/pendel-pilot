@@ -48,6 +48,12 @@ import {
   type TransferStatus,
 } from "@/lib/plan";
 import { DashboardBase } from "./dashboard-base";
+import { regularThrough, useRegularResolution } from "@/hooks/use-regular-train";
+import { fill, RegularButton, RegularHint, useRegularDialog } from "@/components/regular-train";
+import { centredSlice, isRegular, shouldCentre } from "@/lib/regular-train";
+
+/** While centring on the regular train, a load from now reaches this far past its departure. */
+const CENTRE_AFTER_MINUTES = 30;
 
 /** Leave · timeline · arrive · duration · transfers; the header and every row share it. */
 /** Number columns stay narrow so the timeline gets the width (about 1000 px on a 13" laptop). */
@@ -126,9 +132,11 @@ function transferLabel(info: Pick<TransferInfo, "minutes" | "status" | "station"
   return `${t(`plan.transfer.${info.status}`, language)}${station}: ${info.minutes} ${t("plan.min", language)}`;
 }
 
-/** Ignore shortcuts while typing or when a modifier is held. */
+/** Ignore shortcuts while typing, while a dialog is open, or when a modifier is held. */
 function isTypingTarget(event: KeyboardEvent): boolean {
   if (event.metaKey || event.ctrlKey || event.altKey) return true;
+  // An open dialog (e.g. the regular train) owns the keyboard.
+  if (document.querySelector('[role="dialog"]')) return true;
   const target = event.target as HTMLElement | null;
   if (!target) return false;
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.getAttribute("role") === "switch";
@@ -164,7 +172,21 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
   }, [date, time, kind, today]);
   const anchor = page ?? barAnchor;
 
-  const { data: journeys, isLoading, isFetching, isError, error, refresh } = usePlanJourneys(destination, anchor, !includeLongDistance, PLAN_MAX_ROWS);
+  const { data: journeys, isLoading, isFetching, isError, error, refresh } = usePlanJourneys(
+    destination,
+    anchor,
+    !includeLongDistance,
+    PLAN_MAX_ROWS,
+    // "Now" reaches past today's regular train, so the list can be centred on it.
+    () => regularThrough(destination, CENTRE_AFTER_MINUTES)
+  );
+  const isNow = anchor.kind === "now";
+  const regular = useRegularResolution(destination, isError ? undefined : journeys, timelineModes(mode), now, { enabled: isNow, record: isNow });
+  const regularDialog = useRegularDialog(destination);
+  // From an hour before the regular train until it has left, "now" centres on it.
+  const centre = isNow && shouldCentre(regular.resolution, regular.train, now);
+  const centreOn = centre && regular.resolution.state === "active" ? regular.resolution.suggestion : undefined;
+  const better = regular.resolution.state === "active" ? regular.resolution.better : undefined;
   const listRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
   const rows = useFittingRows(listRef, tailRef, `${mode}|${isLoading}|${journeys?.length ?? 0}|${isError}`);
@@ -173,10 +195,15 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
   // a chosen departure shows the first trains after it, a chosen arrival the last ones before it.
   const sorted = useMemo(() => {
     if (!journeys) return [];
+    if (anchor.kind === "now" && centreOn) {
+      const all = selectNowRows(journeys, timelineModes(mode), now, journeys.length, lead);
+      const key = connectionKey(centreOn);
+      return centredSlice(all, all.findIndex((suggestion) => connectionKey(suggestion) === key), rows);
+    }
     if (anchor.kind === "now") return selectNowRows(journeys, timelineModes(mode), now, rows, lead);
     const byLeave = sortByLeaveTime(journeys, lead);
     return anchor.kind === "arrival" ? byLeave.slice(-rows) : byLeave.slice(0, rows);
-  }, [journeys, anchor.kind, mode, now, rows, lead]);
+  }, [journeys, anchor.kind, mode, now, rows, lead, centreOn]);
 
   useNowRefill({
     active: anchor.kind === "now",
@@ -264,6 +291,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
           </h1>
           <p className="text-sm text-muted-foreground" data-testid="plan-anchor">
             {anchorLabel(anchor, language, today)}
+            {centre && regular.train && ` · ${fill(t("regular.centred", language), { time: regular.train.departure })}`}
           </p>
         </div>
         <button
@@ -369,6 +397,15 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
 
       {isError && <ErrorDisplay error={error} language={language} showFixAction={true} />}
 
+      {isNow && (
+        <RegularHint
+          train={regular.train}
+          resolution={regular.resolution}
+          gone={regular.gone}
+          arrivalOf={(suggestion) => hhmm(arriveTime(suggestion, lead))}
+        />
+      )}
+
       {/* Connections */}
       <section className="bg-card rounded-xl border border-border/70 shadow-sm">
         {/* Column header and rows share one "now" line, drawn once over the timeline column. */}
@@ -407,12 +444,16 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
                 mode={mode}
                 axis={axis}
                 now={now}
+                regular={isRegular(suggestion, regular.train)}
+                better={!!better && connectionKey(better) === connectionKey(suggestion)}
+                onRegular={() => regularDialog.openFor(suggestion)}
               />
             ))}
           </ol>
         )}
         </div>
         {axis && sorted.length > 0 && <NowLine axis={axis} now={now} />}
+        {axis && <RegularLine axis={axis} at={regularLineAt(sorted, regular.train)} />}
         </div>
 
         <div className="flex items-center justify-between gap-4 px-5 py-3 border-t border-border/70">
@@ -420,7 +461,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
             <ChevronLeft className="w-4 h-4" aria-hidden />
             {t("plan.earlier", language)}
           </PageButton>
-          <Legend language={language} />
+          <Legend language={language} regular={!!regular.train} />
           <PageButton onClick={pageLater} disabled={!journeys?.length} testId="plan-later">
             {t("plan.later", language)}
             <ChevronRight className="w-4 h-4" aria-hidden />
@@ -438,8 +479,16 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
         </p>
         <DataSources />
       </div>
+      {regularDialog.dialog}
     </div>
   );
+}
+
+/** Planned departure (ms) of the regular train among the rows shown, for its marker line. */
+function regularLineAt(rows: CommuteSuggestion[], train: Parameters<typeof isRegular>[1]): number | undefined {
+  const row = rows.find((suggestion) => isRegular(suggestion, train));
+  const planned = row?.journey.legs[0]?.plannedDeparture ?? row?.journey.plannedDeparture;
+  return planned ? Date.parse(planned) : undefined;
 }
 
 const INPUT_CLASS =
@@ -532,9 +581,15 @@ function AxisLabels({ axis }: { axis: TimeAxis }) {
   );
 }
 
-function Legend({ language }: { language: Language }) {
+function Legend({ language, regular }: { language: Language; regular: boolean }) {
   return (
     <div className="flex items-center gap-4 text-xs text-muted-foreground" aria-hidden>
+      {regular && (
+        <span className="flex items-center gap-1.5">
+          <span className="w-0 h-3 border-l-2 border-dashed border-primary" />
+          {t("regular.short", language)}
+        </span>
+      )}
       <span className="flex items-center gap-1.5">
         <span className="w-4 h-2.5 rounded-sm bg-muted-foreground/20" />
         {t("plan.legend.way", language)}
@@ -565,12 +620,20 @@ function PlanRow({
   mode,
   axis,
   now,
+  regular,
+  better,
+  onRegular,
 }: {
   suggestion: CommuteSuggestion;
   index: number;
   mode: TimelineMode;
   axis: TimeAxis | null;
   now: number;
+  /** The regular train: tinted row with a blue edge. */
+  regular: boolean;
+  /** The train suggested instead of a late regular train: orange edge. */
+  better: boolean;
+  onRegular: () => void;
 }) {
   const { language } = useLanguage();
   const both = mode === "both";
@@ -586,8 +649,15 @@ function PlanRow({
     <li
       data-plan-row
       data-testid={`plan-row-${index}`}
-      className={cn(ROW_GRID, "px-5 py-2.5 hover:bg-secondary/40 transition-colors", missed && "opacity-50")}
-      title={missed ? t("journey.missed", language) : undefined}
+      className={cn(
+        ROW_GRID,
+        "px-5 py-2.5 hover:bg-secondary/40 transition-colors",
+        regular && "bg-primary-tint/60 shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
+        better && "bg-late/5 shadow-[inset_3px_0_0_0_hsl(var(--late))]",
+        missed && "opacity-50"
+      )}
+      title={missed ? t("journey.missed", language) : regular ? t("regular.short", language) : better ? t("regular.tag.better", language) : undefined}
+      data-regular={regular || undefined}
     >
       {/* Leave */}
       {both ? (
@@ -651,14 +721,18 @@ function PlanRow({
         ))}
       </div>
 
-      {/* Transfers */}
-      <div className="flex flex-col items-start gap-1">
-        <span className="flex items-center gap-1.5 text-base font-medium">
-          <span className="font-mono-numbers">{count === 0 ? t("plan.direct", language) : count}</span>
-          {worst && worst.status !== "ok" && (
-            <AlertTriangle className={cn("w-4 h-4", TRANSFER_TEXT[worst.status])} aria-label={transferLabel(worst, language)} />
-          )}
-        </span>
+      {/* Transfers, and the regular-train button */}
+      <div className="flex items-start justify-between gap-1">
+        <div className="flex flex-col items-start gap-1">
+          <span className="flex items-center gap-1.5 text-base font-medium">
+            <span className="font-mono-numbers">{count === 0 ? t("plan.direct", language) : count}</span>
+            {worst && worst.status !== "ok" && (
+              <AlertTriangle className={cn("w-4 h-4", TRANSFER_TEXT[worst.status])} aria-label={transferLabel(worst, language)} />
+            )}
+          </span>
+          {better && <span className="text-[11px] font-medium leading-tight text-late">{t("regular.tag.better", language)}</span>}
+        </div>
+        <RegularButton isRegular={regular} onClick={onRegular} className="-mt-1 -mr-2 shrink-0" />
       </div>
     </li>
   );
@@ -876,6 +950,19 @@ function NowLine({ axis, now }: { axis: TimeAxis; now: number }) {
       <span />
       <div className="relative h-full">
         <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-hurry" style={{ left: `${axisPercent(axis, now)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** The regular train's planned departure as a dashed line through every row, like the "now" line. */
+function RegularLine({ axis, at }: { axis: TimeAxis; at: number | undefined }) {
+  if (at === undefined || at <= axis.start || at >= axis.end) return null;
+  return (
+    <div className={cn(ROW_GRID, "absolute inset-0 px-5 pointer-events-none")} aria-hidden>
+      <span />
+      <div className="relative h-full">
+        <span className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-2 border-dashed border-primary/70" style={{ left: `${axisPercent(axis, at)}%` }} />
       </div>
     </div>
   );
