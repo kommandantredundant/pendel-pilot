@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { BellOff, CalendarClock } from "lucide-react";
+import { BellOff, CalendarClock, ChevronDown } from "lucide-react";
 import { REGULAR_SECONDS_CHOICES, type RegularTrain } from "@shared/client-schema";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/segmented-control";
 import { LinePill } from "@/components/journey-card";
-import { fill, trainLabel, WeekdayToggles } from "@/components/regular-train";
+import { daysLabel, fill, trainLabel, WeekdayToggles } from "@/components/regular-train";
+import { cn } from "@/lib/utils";
 import { useSettings } from "@/hooks/use-settings";
 import { useRegularGone, useRegularTrains, type Direction } from "@/hooks/use-regular-train";
 import { t, type Language } from "@/lib/i18n";
@@ -13,22 +15,45 @@ import { t, type Language } from "@/lib/i18n";
 const DIRECTION_TITLE: Record<Direction, string> = { work: "dashboard.work.title", home: "dashboard.home.title" };
 
 /**
- * Regular trains in the settings: one row per direction (days, remove with undo), and the two values that decide when
- * Pendel-Pilot says something. Regular trains are chosen on the dashboards; everything here is saved right away,
- * outside the settings form.
+ * Usual connections in the settings. Folded (the default) it only shows a small read-only card per direction; open,
+ * one row per direction (days, remove with undo) and the two values that decide when Pendel-Pilot says something.
+ * Usual connections are chosen on the dashboards; everything here is saved right away, outside the settings form.
  */
 export function RegularTrainsSection({ language }: { language: Language }) {
   const regular = useRegularTrains();
+  const [open, setOpen] = useState(false);
   const minutes = (seconds: number) => seconds / 60;
 
   return (
+    <Collapsible open={open} onOpenChange={setOpen}>
     <Card id="regular" className="bg-card border-border/70 shadow-sm rounded-xl">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CalendarClock className="w-4 h-4 text-muted-foreground" /> {t("regular.settings.title", language)}
-        </CardTitle>
-        <CardDescription>{t("regular.settings.desc", language)}</CardDescription>
-      </CardHeader>
+      <CollapsibleTrigger asChild>
+        <button
+          type="button"
+          className="w-full flex items-center gap-3 px-6 pt-6 pb-3 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
+              <CalendarClock className="w-4 h-4 text-muted-foreground" /> {t("regular.settings.title", language)}
+            </div>
+            {open && <p className="text-sm text-muted-foreground">{t("regular.settings.desc", language)}</p>}
+          </div>
+          <ChevronDown
+            className={cn("w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")}
+            aria-hidden="true"
+          />
+        </button>
+      </CollapsibleTrigger>
+
+      {!open && (
+        <CardContent className="space-y-2 pb-6">
+          {(["work", "home"] as const).map((direction) => (
+            <OverviewTile key={direction} direction={direction} language={language} />
+          ))}
+        </CardContent>
+      )}
+
+      <CollapsibleContent>
       <CardContent className="space-y-5">
         {(["work", "home"] as const).map((direction) => (
           <DirectionRow key={direction} direction={direction} language={language} />
@@ -69,7 +94,43 @@ export function RegularTrainsSection({ language }: { language: Language }) {
           </div>
         </div>
       </CardContent>
+      </CollapsibleContent>
     </Card>
+    </Collapsible>
+  );
+}
+
+/** Folded view: one small read-only card per direction, the days as markers where "Remove" sits when open. */
+function OverviewTile({ direction, language }: { direction: Direction; language: Language }) {
+  const regular = useRegularTrains();
+  const train = regular.train(direction);
+  return (
+    <div className="rounded-lg bg-secondary/60 px-3 py-2 space-y-1.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(DIRECTION_TITLE[direction], language)}</p>
+      {train ? (
+        <div className="flex items-center gap-2">
+          <LinePill leg={{ lineName: train.lineName, departure: "", plannedDeparture: "", delay: null }} platformLabel="" />
+          <span className="font-mono-numbers text-sm font-semibold">{train.departure}</span>
+          <span className="sr-only">{daysLabel(train.days, language)}</span>
+          <span className="ml-auto flex shrink-0 gap-[2px]" aria-hidden>
+            {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+              <span
+                key={day}
+                className={cn(
+                  "w-[1.125rem] h-5 rounded-[3px] text-[10px] font-medium flex items-center justify-center",
+                  train.days.includes(day) ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"
+                )}
+              >
+                {/* Two letters fit the small marker in both languages (Mo, Tu … / Mo, Di …). */}
+                {t(`regular.day.${day}`, language).slice(0, 2)}
+              </span>
+            ))}
+          </span>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("regular.settings.none", language)}</p>
+      )}
+    </div>
   );
 }
 
@@ -88,15 +149,17 @@ function DirectionRow({ direction, language }: { direction: Direction; language:
       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
       {train ? (
         <div className="rounded-lg bg-secondary/60 px-3 py-3 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <LinePill leg={{ lineName: train.lineName, departure: "", plannedDeparture: "", delay: null }} platformLabel="" />
             <span className="font-mono-numbers text-base font-semibold">{train.departure}</span>
-            {station && <span className="text-sm text-muted-foreground">{fill(t("regular.dialog.from", language), { station })}</span>}
+            <span className="flex-1 min-w-0 truncate text-sm text-muted-foreground">
+              {station && fill(t("regular.dialog.from", language), { station })}
+            </span>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="ml-auto text-destructive hover:text-destructive"
+              className="shrink-0 px-2 text-destructive hover:text-destructive"
               onClick={() => {
                 setRemoved(train);
                 regular.set(direction, undefined);

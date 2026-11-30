@@ -4,11 +4,12 @@ Publishing a GitHub release deploys that version to Cloudflare Pages (see README
 
 ## Unreleased
 
-- **Regular train (#30):** remember the train you usually take, one per direction, with its weekdays (Mon–Fri to start with). Glance: long-press a connection, then "Remember as regular train" on the big card; classic view and Planner: the calendar button on each connection. On its days the regular train leads: Glance counts down to it, the classic view puts it on top, Planner highlights it and marks its planned time with a dashed line.
-  - **Late:** from a delay you choose (+3, +5 or +10 min) a hint says so. If several trains are late and another one now leaves at about your usual time (within ±3, ±5 or ±10 min) and arrives at least 3 min earlier, the hint names it and marks it "leaves at your usual time"; in Glance, "Take this one" switches the countdown to it, with a way back.
-  - **Not running:** if your regular train is missing although its departure time was loaded, Glance switches to the connection that arrives first and says why. After three days without it, Pendel-Pilot says it seems to have stopped running (e.g. after a timetable change) and suggests remembering a new one; it never picks one on its own.
-  - **Planner centres on it:** for "now", from an hour before your regular train until it has left, the rows are centred on it, so earlier trains that are running late show up around it.
-  - **Settings:** a new "Regular trains" section shows both directions with their days, removes them (with undo) and holds the two values above. Everything stays on this device; there are no notifications while the app is closed.
+- **Usual connection (#30):** remember the connection you usually take, one per direction, with its weekdays (Mon–Fri to start with). Glance: long-press a connection, then "Remember as usual connection" on the big card; classic view and Planner: the calendar button on each connection. On its days the usual connection leads: Glance counts down to it, the classic view puts it on top, Planner highlights it and marks its planned time with a dashed line.
+  - **Late:** from a delay you choose (+3, +5 or +10 min) a hint says so. If several connections are late and another one now leaves at about your usual time (within ±3, ±5 or ±10 min) and arrives at least 3 min earlier, the hint names it and marks it "leaves at your usual time"; in Glance, "Take this one" switches the countdown to it, with a way back.
+  - **Not running:** if your usual connection is missing although its departure time was loaded, Glance switches to the connection that arrives first and says why. After three days without it, Pendel-Pilot says it seems to have stopped running (e.g. after a timetable change) and suggests remembering a new one; it never picks one on its own.
+  - **Planner centres on it:** for "now", from an hour before your usual connection until it has left, the rows are centred on it, so earlier connections that are running late show up around it.
+  - **Settings:** a new "Usual connections" section, folded by default: folded it shows a small card per direction with line, time and days (or "No connection chosen"); open, it changes the days, removes a connection (with undo) and holds the two values above. Everything stays on this device; there are no notifications while the app is closed.
+- **"Remembered connection":** the big card in Glance now says "Remembered connection" instead of "Your connection", next to "Your usual connection".
 
 ## 0.4.1
 
