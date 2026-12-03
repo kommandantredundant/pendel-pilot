@@ -5,6 +5,9 @@ Publishing a GitHub release deploys that version to Cloudflare Pages (see README
 ## Unreleased
 
 - **Long line names fit in Glance:** under "More connections" the train column showed every line of a connection ("FlixBus N3217 › RE6 › RB89"), which could push the table wider than the screen. It now shows the line you board first and the number of further lines ("FlixBus N3217 +2"); the full chain is in the tooltip and read out by screen readers. A single name that is still too long is cut off with "…".
+- **Long-distance switch in the settings:** the "Exclude long-distance trains" checkbox is now a switch, set the same way as the one in Planner (on = ICE, IC and EC included). The text below it says what you get: "All connections" or "Only regional trains, S-Bahn, subway, tram and bus".
+- **Wording:** "Planner is only available on desktops and tablets" (no longer "laptops, desktops and tablets").
+- **Development:** `npm run dev` showed a blank page because a type was imported like a value; the client typecheck now uses `verbatimModuleSyntax`, as the server already did, so this is caught before it ships.
 
 ## 0.5.0
 

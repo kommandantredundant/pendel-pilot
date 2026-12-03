@@ -33,7 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -358,17 +358,21 @@ export default function SettingsPage() {
                 control={form.control}
                 name="excludeFernverkehr"
                 render={({ field }) => (
-                  <FormItem className="flex items-center gap-3">
+                  // Same direction as the Planner switch: on means long-distance trains are included.
+                  <FormItem className="flex items-center gap-3 space-y-0">
+                    <div className="flex-1">
+                      <FormLabel className="cursor-pointer font-medium">{t('settings.trains.longDistance', language)}</FormLabel>
+                      <FormDescription aria-live="polite">
+                        {t(field.value === 1 ? 'settings.trains.regional' : 'settings.trains.all', language)}
+                      </FormDescription>
+                    </div>
                     <FormControl>
-                      <Checkbox
-                        checked={field.value === 1}
-                        onCheckedChange={(checked) => field.onChange(checked ? 1 : 0)}
+                      <Switch
+                        checked={field.value !== 1}
+                        onCheckedChange={(include) => field.onChange(include ? 0 : 1)}
+                        data-testid="settings-long-distance"
                       />
                     </FormControl>
-                    <div className="flex-1">
-                      <FormLabel className="cursor-pointer font-medium">{t('settings.trains.exclude', language)}</FormLabel>
-                      <FormDescription>{t('settings.trains.exclude.desc', language)}</FormDescription>
-                    </div>
                   </FormItem>
                 )}
               />
