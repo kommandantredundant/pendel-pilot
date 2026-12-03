@@ -22,6 +22,7 @@ import {
   arriveTime,
   countedModes,
   leaveTime,
+  lineSummary,
   minutesOverdue,
   minutesUntil,
   modeStatus,
@@ -738,6 +739,7 @@ function LaterRow({
 }) {
   const { language } = useLanguage();
   const { style, ...press } = useLongPress(onToggle);
+  const lines = lineSummary(suggestion.journey);
   return (
     // Same blue frame as the big card, drawn inside the row so the row height stays the same.
     <tr
@@ -762,10 +764,17 @@ function LaterRow({
           </td>
         );
       })}
-      <td className="px-4 py-2.5 text-right text-xs font-mono-numbers text-muted-foreground">
-        <span className="flex items-center justify-end gap-1 truncate">
+      {/* max-w-0 + w-full: the cell takes the leftover width and never more, so long names truncate instead of widening the table. */}
+      <td className="max-w-0 w-full px-4 py-2.5 text-right text-xs font-mono-numbers text-muted-foreground">
+        <span className="flex items-center justify-end gap-1" title={lines.full}>
           {regular && <CalendarClock className="w-3 h-3 text-primary shrink-0" aria-label={t('regular.short', language)} />}
-          <span className="truncate">{suggestion.journey.legs.map((leg) => leg.lineName).join(" › ")}</span>
+          <span className="truncate" aria-hidden={lines.changes > 0 || undefined}>{lines.first}</span>
+          {lines.changes > 0 && (
+            <>
+              <span className="shrink-0" aria-hidden="true">+{lines.changes}</span>
+              <span className="sr-only">{lines.full}</span>
+            </>
+          )}
         </span>
         <TrainDeparture leg={suggestion.journey.legs[0]} />
         <PinButton pinned={pinned} onToggle={onToggle} />
@@ -798,7 +807,7 @@ function TrainDeparture({ leg }: { leg: CommuteSuggestion["journey"]["legs"][num
   const { language } = useLanguage();
   const late = leg.delay !== null && leg.delay > 0;
   return (
-    <span className="block whitespace-nowrap">
+    <span className="block truncate">
       {leg.platform && `${t('journey.platform.short', language)} ${leg.platform} · `}
       <span className={late ? "text-late font-semibold" : undefined}>{format(parseISO(leg.departure), "HH:mm")}</span>
       {late && <span className="text-late"> +{leg.delay}</span>}

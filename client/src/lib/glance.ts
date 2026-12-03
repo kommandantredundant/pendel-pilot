@@ -34,6 +34,16 @@ export function arriveTime(suggestion: CommuteSuggestion, mode: TravelMode): str
   return mode === "walk" ? suggestion.arriveWalkTime : suggestion.arriveBikeTime;
 }
 
+/**
+ * What the narrow train column shows: the line you board first, plus how many changes follow.
+ * The full chain stays available for the tooltip and screen readers.
+ */
+export function lineSummary(journey: CommuteSuggestion["journey"]): { first: string; changes: number; full: string } {
+  const names = journey.legs.map((leg) => leg.lineName).filter((name) => name.trim() !== "");
+  if (names.length === 0) return { first: journey.lineName, changes: 0, full: journey.lineName };
+  return { first: names[0], changes: names.length - 1, full: names.join(" › ") };
+}
+
 function routingMinutes(suggestion: CommuteSuggestion, mode: TravelMode): number {
   return mode === "walk" ? suggestion.walkTimeMinutes : suggestion.bikeTimeMinutes;
 }

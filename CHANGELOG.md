@@ -2,6 +2,10 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
+## Unreleased
+
+- **Long line names fit in Glance:** under "More connections" the train column showed every line of a connection ("FlixBus N3217 › RE6 › RB89"), which could push the table wider than the screen. It now shows the line you board first and the number of further lines ("FlixBus N3217 +2"); the full chain is in the tooltip and read out by screen readers. A single name that is still too long is cut off with "…".
+
 ## 0.5.0
 
 - **Usual connection (#30):** remember the connection you usually take, one per direction, with its weekdays (Mon–Fri to start with). Glance: long-press a connection, then "Remember as usual connection" on the big card; classic view and Planner: the calendar button on each connection. On its days the usual connection leads: Glance counts down to it, the classic view puts it on top, Planner highlights it and marks its planned time with a dashed line.
