@@ -107,7 +107,7 @@ export function ErrorDisplay({
           {appError.getWhatToCheck(language)}
         </p>
         {appError.getTechnicalDetail() && (
-          <p className="text-xs text-muted-foreground/80 mt-2 font-mono break-words">{appError.getTechnicalDetail()}</p>
+          <p className="text-xs text-muted-foreground/80 mt-2 font-mono wrap-break-word">{appError.getTechnicalDetail()}</p>
         )}
         {showFixAction && appError.fixRoute && (
           <div className="mt-4">

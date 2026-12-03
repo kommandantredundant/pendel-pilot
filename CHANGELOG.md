@@ -2,6 +2,10 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
+## Unreleased
+
+- **Tailwind CSS 4:** the styles moved from `tailwind.config.ts` into `client/src/index.css` (`@theme`), with tailwind-merge 3 and tw-animate-css instead of tailwindcss-animate; the unused typography plugin is gone. Pages look the same as before (compared screenshot by screenshot, light and dark). One deliberate difference: the station search field now has the light border it always asked for, like the other fields, instead of a dark one.
+
 ## 0.5.1
 
 - **Long line names fit in Glance:** under "More connections" the train column showed every line of a connection ("FlixBus N3217 › RE6 › RB89"), which could push the table wider than the screen. It now shows the line you board first and the number of further lines ("FlixBus N3217 +2"); the full chain is in the tooltip and read out by screen readers. A single name that is still too long is cut off with "…".

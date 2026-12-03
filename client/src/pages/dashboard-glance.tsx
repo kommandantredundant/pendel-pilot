@@ -323,7 +323,7 @@ function EnRouteCard({
       {...press}
       style={pressStyle}
       className={cn(
-        "bg-card rounded-2xl border shadow-sm px-5 py-5 text-center select-none",
+        "bg-card rounded-2xl border shadow-xs px-5 py-5 text-center select-none",
         kind === "instead" ? "border-late/70 ring-1 ring-late/40" : "border-primary/70 ring-1 ring-primary/40"
       )}
     >
@@ -578,7 +578,7 @@ function HeroCard({
       {...press}
       style={pressStyle}
       className={cn(
-        "bg-card rounded-2xl border shadow-sm px-5 py-5 text-center select-none",
+        "bg-card rounded-2xl border shadow-xs px-5 py-5 text-center select-none",
         hurrying
           ? "border-hurry/70 ring-1 ring-hurry/40"
           : kind === "pinned" || kind === "regular"
@@ -634,7 +634,7 @@ function HeroCard({
           onClick={onRegular}
           // A tap here must not count as the start of a long press on the card.
           onPointerDown={(event) => event.stopPropagation()}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 h-9 text-xs font-medium text-primary hover:bg-primary-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 h-9 text-xs font-medium text-primary hover:bg-primary-tint focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <CalendarClock className="w-3.5 h-3.5" aria-hidden />
           {t(regularLabel, language)}
@@ -682,7 +682,7 @@ function LaterList({
 }) {
   const { language } = useLanguage();
   return (
-    <section className="bg-card rounded-xl border border-border/70 shadow-sm">
+    <section className="bg-card rounded-xl border border-border/70 shadow-xs">
       <h3 className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-center">
         {t('glance.later', language)}
       </h3>
@@ -745,7 +745,7 @@ function LaterRow({
     <tr
       {...press}
       style={style}
-      className={cn("select-none", pinned && "bg-primary-tint outline outline-2 -outline-offset-2 outline-primary/70")}
+      className={cn("select-none", pinned && "bg-primary-tint outline-solid outline-2 -outline-offset-2 outline-primary/70")}
     >
       {TRAVEL_MODES.map((mode) => {
         const status = modeStatus(suggestion, mode, now);

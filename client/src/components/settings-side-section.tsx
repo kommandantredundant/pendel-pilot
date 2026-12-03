@@ -13,7 +13,7 @@ import { t, type Language } from "@/lib/i18n";
 import { MAX_BUFFER_SECONDS, MAX_FIXED_SECONDS } from "@shared/client-schema";
 import { SIDE_FIELDS, type SettingsFormValues } from "@/lib/settings-form";
 
-const NUMBER_INPUT = "h-10 w-full rounded-lg bg-card font-mono-numbers max-w-[8rem]";
+const NUMBER_INPUT = "h-10 w-full rounded-lg bg-card font-mono-numbers max-w-32";
 
 /** A form label followed by its (?) explanation. */
 function LabelWithHelp({ label, help, language }: { label: string; help: string; language: Language }) {
@@ -50,7 +50,7 @@ export function SettingsSideSection({
   const notRouted = walkFixed && bikeFixed;
 
   return (
-    <Card className="bg-card border-border/70 shadow-sm rounded-xl">
+    <Card className="bg-card border-border/70 shadow-xs rounded-xl">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <MapPin className="w-4 h-4 text-muted-foreground" /> {t(`settings.${side}`, language)}
@@ -63,7 +63,7 @@ export function SettingsSideSection({
           name={fields.address}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t(`settings.${side}.address`, language)}</FormLabel>
+              <FormLabel className="leading-6">{t(`settings.${side}.address`, language)}</FormLabel>
               <FormControl>
                 {/* Disabled, not cleared: the address is back as soon as a fixed time is unticked. */}
                 <Input
@@ -96,7 +96,7 @@ export function SettingsSideSection({
               {side === "home" ? (
                 <LabelWithHelp label={t("settings.home.station", language)} help={t("settings.home.station.desc", language)} language={language} />
               ) : (
-                <FormLabel>{t("settings.work.station", language)}</FormLabel>
+                <FormLabel className="leading-6">{t("settings.work.station", language)}</FormLabel>
               )}
               <FormControl>
                 <StationSearch
@@ -245,7 +245,7 @@ function FixedTimeField({
         control={form.control}
         name={flag}
         render={({ field }) => (
-          <FormItem className="flex items-center gap-2 space-y-0">
+          <FormItem className="flex items-center gap-2">
             <FormControl>
               <Checkbox
                 checked={field.value === 1}

@@ -26,11 +26,11 @@ export function RegularTrainsSection({ language }: { language: Language }) {
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-    <Card id="regular" className="bg-card border-border/70 shadow-sm rounded-xl">
+    <Card id="regular" className="bg-card border-border/70 shadow-xs rounded-xl">
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="w-full flex items-center gap-3 px-6 pt-6 pb-3 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-full flex items-center gap-3 px-6 pt-6 pb-3 text-left rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
@@ -123,7 +123,7 @@ function OverviewTile({ direction, language }: { direction: Direction; language:
                 <span
                   key={day}
                   className={cn(
-                    "w-[1.125rem] h-5 rounded-[3px] text-[10px] font-medium flex items-center justify-center",
+                    "w-4.5 h-5 rounded-[3px] text-[10px] font-medium flex items-center justify-center",
                     train.days.includes(day) ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"
                   )}
                 >

@@ -13,7 +13,7 @@ export function HelpHint({ text, language }: { text: string; language: Language 
       <PopoverTrigger
         type="button"
         aria-label={t("help.label", language)}
-        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <CircleHelp className="h-4 w-4" />
       </PopoverTrigger>
@@ -21,7 +21,7 @@ export function HelpHint({ text, language }: { text: string; language: Language 
         {text}
         <PopoverClose
           aria-label={t("help.close", language)}
-          className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="h-3.5 w-3.5" />
         </PopoverClose>

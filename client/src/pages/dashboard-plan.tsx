@@ -309,7 +309,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
       {/* Planning bar */}
       <section
         aria-label={t("plan.bar", language)}
-        className="bg-card rounded-xl border border-border/70 shadow-sm px-4 py-3 flex flex-wrap items-end gap-x-6 gap-y-3"
+        className="bg-card rounded-xl border border-border/70 shadow-xs px-4 py-3 flex flex-wrap items-end gap-x-6 gap-y-3"
       >
         <Field label={t("plan.date", language)}>
           <div className="flex items-center gap-2">
@@ -350,7 +350,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
                 setTime(event.target.value);
                 setPage(null);
               }}
-              className={cn(INPUT_CLASS, "w-[6.5rem]", !time && "text-muted-foreground")}
+              className={cn(INPUT_CLASS, "w-26", !time && "text-muted-foreground")}
               aria-label={t("plan.time", language)}
               data-testid="plan-time"
             />
@@ -407,7 +407,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
       )}
 
       {/* Connections */}
-      <section className="bg-card rounded-xl border border-border/70 shadow-sm">
+      <section className="bg-card rounded-xl border border-border/70 shadow-xs">
         {/* Column header and rows share one "now" line, drawn once over the timeline column. */}
         <div className="relative">
         <div className={cn(ROW_GRID, "px-5 pt-3 pb-2 border-b border-border/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground")}>
@@ -492,7 +492,7 @@ function regularLineAt(rows: CommuteSuggestion[], train: Parameters<typeof isReg
 }
 
 const INPUT_CLASS =
-  "h-9 rounded-lg border border-border/70 bg-card px-2.5 text-sm font-mono-numbers text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:[color-scheme:dark]";
+  "h-9 rounded-lg border border-border/70 bg-card px-2.5 text-sm font-mono-numbers text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary dark:scheme-dark";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

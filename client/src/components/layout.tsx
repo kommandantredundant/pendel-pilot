@@ -39,7 +39,7 @@ export function Layout({ children }: LayoutProps) {
       {/* Top Navigation Bar */}
       {/* Safe-area padding keeps the header clear of the camera cutout and rounded corners
           when the browser draws edge-to-edge (immersive / viewport-fit=cover). */}
-      <nav className="border-b border-border/70 sticky top-0 bg-card/95 backdrop-blur z-10 pt-safe-top">
+      <nav className="border-b border-border/70 sticky top-0 bg-card/95 backdrop-blur-sm z-10 pt-safe-top">
         <div className={cn("flex items-center px-safe-4 md:px-safe-8 py-3 mx-auto w-full", width)}>
           <div className="flex items-center gap-3">
             <TrainIcon className="w-5 h-5 text-primary" />

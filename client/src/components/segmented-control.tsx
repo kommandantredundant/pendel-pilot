@@ -66,11 +66,11 @@ export function SegmentedControl<T extends string>({
             onKeyDown={(e) => onKeyDown(e, index)}
             className={cn(
               "rounded-md font-medium transition-colors whitespace-nowrap",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary",
               "disabled:cursor-not-allowed disabled:opacity-45",
               "px-3 py-1.5 text-sm",
               selected
-                ? "bg-card text-foreground shadow-sm font-semibold"
+                ? "bg-card text-foreground shadow-xs font-semibold"
                 : "text-muted-foreground enabled:hover:text-foreground",
             )}
           >
