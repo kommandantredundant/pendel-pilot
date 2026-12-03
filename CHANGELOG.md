@@ -9,6 +9,7 @@ Publishing a GitHub release deploys that version to Cloudflare Pages (see README
 - **Wording:** "Planner is only available on desktops and tablets" (no longer "laptops, desktops and tablets").
 - **Development:** `npm run dev` showed a blank page because a type was imported like a value; the client typecheck now uses `verbatimModuleSyntax`, as the server already did, so this is caught before it ships.
 - **Dependencies:** Dependabot checks npm packages and GitHub Actions every Monday and opens pull requests (minor and patch updates grouped in one, majors separately). Wrangler is now a pinned devDependency instead of being fetched by `npx wrangler@…`, so it is updated the same way; the workflows use the installed version.
+- **Dependency updates:** Vite 8, zod 4 (with @hookform/resolvers 7), date-fns 4, framer-motion 14, wrangler 4.169, actions/checkout 7 and actions/setup-node 6, plus minor and patch updates. 28 unused UI components and 25 packages that only they needed are removed. Tailwind CSS 4 and tailwind-merge 3 follow separately.
 
 ## 0.5.0
 
