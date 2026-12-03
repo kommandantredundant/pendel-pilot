@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { CommuteSuggestion } from "@shared/routes";
-import { GLANCE_LATER_ROWS, minutesOverdue, minutesUntil, modeStatus, selectGlance, urgencyFor } from "./glance";
+import { GLANCE_LATER_ROWS, lineSummary, minutesOverdue, minutesUntil, modeStatus, selectGlance, urgencyFor } from "./glance";
 
 const NOW = Date.parse("2026-04-10T07:00:00.000Z");
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
@@ -97,4 +97,14 @@ test("selectGlance always lists at most a fixed number of later connections", ()
   assert.equal(result.next?.journey.lineName, "RE0");
   assert.equal(result.later.length, GLANCE_LATER_ROWS);
   assert.deepEqual(result.later.map((s) => s.journey.lineName), ["RE1", "RE2", "RE3", "RE4"]);
+});
+
+test("lineSummary keeps the first line and counts the changes after it", () => {
+  const journey = suggestion("FlixBus N3217", 0, 5).journey;
+  journey.legs = ["FlixBus N3217", "RE6", "RB89"].map((lineName) => ({ ...journey.legs[0], lineName }));
+  assert.deepEqual(lineSummary(journey), { first: "FlixBus N3217", changes: 2, full: "FlixBus N3217 › RE6 › RB89" });
+});
+
+test("lineSummary shows a direct connection without a change count", () => {
+  assert.deepEqual(lineSummary(suggestion("RE42", 0, 5).journey), { first: "RE42", changes: 0, full: "RE42" });
 });
