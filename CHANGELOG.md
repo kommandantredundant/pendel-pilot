@@ -2,13 +2,14 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
-## Unreleased
+## 0.5.1
 
 - **Long line names fit in Glance:** under "More connections" the train column showed every line of a connection ("FlixBus N3217 › RE6 › RB89"), which could push the table wider than the screen. It now shows the line you board first and the number of further lines ("FlixBus N3217 +2"); the full chain is in the tooltip and read out by screen readers. A single name that is still too long is cut off with "…".
 - **Long-distance switch in the settings:** the "Exclude long-distance trains" checkbox is now a switch, set the same way as the one in Planner (on = ICE, IC and EC included). The text below it says what you get: "All connections" or "Only regional trains, S-Bahn, subway, tram and bus".
 - **Wording:** "Planner is only available on desktops and tablets" (no longer "laptops, desktops and tablets").
 - **Development:** `npm run dev` showed a blank page because a type was imported like a value; the client typecheck now uses `verbatimModuleSyntax`, as the server already did, so this is caught before it ships.
 - **Dependencies:** Dependabot checks npm packages and GitHub Actions every Monday and opens pull requests (minor and patch updates grouped in one, majors separately). Wrangler is now a pinned devDependency instead of being fetched by `npx wrangler@…`, so it is updated the same way; the workflows use the installed version.
+- **Dependency updates:** Vite 8, zod 4 (with @hookform/resolvers 7), date-fns 4, framer-motion 14, wrangler 4.169, actions/checkout 7 and actions/setup-node 6, plus minor and patch updates. 28 unused UI components and 25 packages that only they needed are removed. Tailwind CSS 4 and tailwind-merge 3 follow separately.
 
 ## 0.5.0
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronDown, Loader2, Zap, Route, LayoutDashboard } from "lucide-react";
 import { saveErrorMessage, useSaveSettings, useSettings } from "@/hooks/use-settings";
@@ -94,7 +94,9 @@ export default function SettingsPage() {
   languageRef.current = language;
 
   const form = useForm<SettingsFormValues>({
-    resolver: zodResolver(settingsFormSchema),
+    // Since zod 4 the resolver is typed with the schema's input (defaulted fields optional, coerced ones unknown).
+    // The form keeps the output type it had before; the schema still fills defaults and coerces when it validates.
+    resolver: zodResolver(settingsFormSchema) as unknown as Resolver<SettingsFormValues>,
     // Show a field's problem once it has been left, since there is no submit any more.
     mode: "onTouched",
     defaultValues: {
