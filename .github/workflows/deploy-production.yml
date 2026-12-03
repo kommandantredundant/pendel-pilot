@@ -19,7 +19,8 @@ env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   # The project name is not secret; a repository variable can override the default.
   CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'pendel-pilot' }}
-  WRANGLER: npx --yes wrangler@4.107.0
+  # Installed by npm ci from package.json (devDependency, kept current by Dependabot).
+  WRANGLER: npx --no-install wrangler
 
 jobs:
   deploy:

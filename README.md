@@ -41,7 +41,7 @@ npm run dev:pages   # build the UI and serve UI + Functions on http://localhost:
 npm run dev         # Vite dev server with hot reload; proxies /api to a running `dev:pages` on :8788
 ```
 
-Wrangler is not a dependency; the scripts fetch the pinned `wrangler@4.107.0` on demand.
+Wrangler is a pinned devDependency (installed by `npm install`, updated by Dependabot); run it with `npx wrangler`.
 
 ### Project layout
 
@@ -78,8 +78,8 @@ Pendel-Pilot can be limited to invited people without user accounts. It is off u
 
 **One-time setup**
 
-1. The KV namespace for the invitations is bound as `ACCESS` in `wrangler.toml`. The id there belongs to the Cloudflare account of the original deployment; it is not a secret, since it only works inside that account. **If you fork Pendel-Pilot and deploy it yourself, you must replace it:** create your own namespace (dashboard: Storage & Databases → Workers KV → Create, the id is the last part of the namespace page's address; or `npx wrangler@4.107.0 kv namespace create pendel-pilot-access`) and put its id into `wrangler.toml`. With an id from another account the deployment fails. Bindings set in the dashboard are ignored while `wrangler.toml` exists.
-2. Set your admin code as a secret, a long random one (e.g. `openssl rand -base64 24`): `npx wrangler@4.107.0 pages secret put ADMIN_CODE --project-name pendel-pilot`. Add `--env preview` to protect the preview addresses too; without it they stay open.
+1. The KV namespace for the invitations is bound as `ACCESS` in `wrangler.toml`. The id there belongs to the Cloudflare account of the original deployment; it is not a secret, since it only works inside that account. **If you fork Pendel-Pilot and deploy it yourself, you must replace it:** create your own namespace (dashboard: Storage & Databases → Workers KV → Create, the id is the last part of the namespace page's address; or `npx wrangler kv namespace create pendel-pilot-access`) and put its id into `wrangler.toml`. With an id from another account the deployment fails. Bindings set in the dashboard are ignored while `wrangler.toml` exists.
+2. Set your admin code as a secret, a long random one (e.g. `openssl rand -base64 24`): `npx wrangler pages secret put ADMIN_CODE --project-name pendel-pilot`. Add `--env preview` to protect the preview addresses too; without it they stay open.
 3. Deploy. Open the site, enter the admin code once; you land in Settings, where the section "Share access" appears (only for you).
 
 **Inviting someone:** Settings → Share access → enter a name (optionally a validity of 1 month or 1 year) → Invite. Let them scan the QR code or share the link (`/join/<code>`). One link works on all of their devices: opening it once per browser sets a cookie for 400 days, renewed while the app is used. An installed web app may keep its own cookies (iPhone home screen); there they paste the link into the code page. The code is shown only then; the server keeps only its SHA-256 hash.

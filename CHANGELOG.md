@@ -8,6 +8,7 @@ Publishing a GitHub release deploys that version to Cloudflare Pages (see README
 - **Long-distance switch in the settings:** the "Exclude long-distance trains" checkbox is now a switch, set the same way as the one in Planner (on = ICE, IC and EC included). The text below it says what you get: "All connections" or "Only regional trains, S-Bahn, subway, tram and bus".
 - **Wording:** "Planner is only available on desktops and tablets" (no longer "laptops, desktops and tablets").
 - **Development:** `npm run dev` showed a blank page because a type was imported like a value; the client typecheck now uses `verbatimModuleSyntax`, as the server already did, so this is caught before it ships.
+- **Dependencies:** Dependabot checks npm packages and GitHub Actions every Monday and opens pull requests (minor and patch updates grouped in one, majors separately). Wrangler is now a pinned devDependency instead of being fetched by `npx wrangler@…`, so it is updated the same way; the workflows use the installed version.
 
 ## 0.5.0
 
