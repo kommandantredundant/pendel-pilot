@@ -80,7 +80,7 @@ export function AccessShareSection({ language }: { language: Language }) {
   const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "numeric", year: "numeric" });
 
   return (
-    <Card id="access" className="bg-card border-border/70 shadow-sm rounded-xl scroll-mt-[calc(7.5rem+var(--safe-top))]">
+    <Card id="access" className="bg-card border-border/70 shadow-xs rounded-xl scroll-mt-[calc(7.5rem+var(--safe-top))]">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <UserPlus className="w-4 h-4 text-muted-foreground" /> {t("access.title", language)}

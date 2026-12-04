@@ -74,7 +74,7 @@ export function JourneyCard({ journey, index, preference = "both", highlight, la
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: index * 0.04 }}
       className={cn(
-        "relative bg-card rounded-xl border shadow-sm",
+        "relative bg-card rounded-xl border shadow-xs",
         highlight === "regular" ? "border-primary/70 ring-1 ring-primary/40" : highlight === "better" ? "border-late/60 ring-1 ring-late/30" : "border-border/70"
       )}
     >

@@ -134,7 +134,7 @@ export function BottomNav() {
                 group flex flex-col items-center justify-center gap-1 py-1 rounded-xl
                 transition-colors duration-200 ease-in-out
                 ${isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"}
-                focus:outline-none focus-visible:ring-2 focus-visible:ring-primary
+                focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary
               `}
               aria-label={item.ariaLabel}
               aria-current={isActive ? "page" : undefined}

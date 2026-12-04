@@ -48,7 +48,7 @@ export function WeekdayToggles({ days, onChange, className }: { days: number[]; 
             aria-pressed={on}
             onClick={() => onChange(normaliseDays(on ? days.filter((d) => d !== day) : [...days, day]))}
             className={cn(
-              "h-10 rounded-lg border text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "h-10 rounded-lg border text-sm font-medium transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary",
               on ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground/80 border-border hover:bg-secondary"
             )}
           >
@@ -82,7 +82,7 @@ export function RegularButton({ isRegular, onClick, className }: { isRegular: bo
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        "inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary",
         isRegular ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary",
         className
       )}

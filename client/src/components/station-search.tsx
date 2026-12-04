@@ -54,7 +54,7 @@ export function StationSearch({ value, stationName, onChange, placeholder }: Sta
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 border border-border">
+      <PopoverContent className="w-(--radix-popover-trigger-width) p-0 border border-border">
         {/* The backend already filters; cmdk's own fuzzy filter would hide e.g. "Kropp" for "Kröp". */}
         <Command shouldFilter={false}>
           <CommandInput

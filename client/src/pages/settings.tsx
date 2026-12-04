@@ -283,7 +283,7 @@ export default function SettingsPage() {
         />
       )}
 
-      <div className="sticky top-[calc(3rem+var(--safe-top))] z-10 flex items-center justify-between gap-3 mb-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 py-2 -mx-2 px-2">
+      <div className="sticky top-[calc(3rem+var(--safe-top))] z-10 flex items-center justify-between gap-3 mb-4 bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60 py-2 -mx-2 px-2">
         <div className="flex items-baseline gap-3 min-w-0">
           <h1 className="text-xl font-bold tracking-tight">{t('settings.title', language)}</h1>
           <SaveStatus state={saveState} language={language} />
@@ -304,7 +304,7 @@ export default function SettingsPage() {
         <form onSubmit={(event) => event.preventDefault()} className="space-y-4">
 
           {/* Dashboard view: one choice; phones never offer Planner, narrow windows fall back to classic */}
-          <Card className="bg-card border-border/70 shadow-sm rounded-xl">
+          <Card className="bg-card border-border/70 shadow-xs rounded-xl">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <LayoutDashboard className="w-4 h-4 text-muted-foreground" /> {t('settings.view.title', language)}
@@ -323,7 +323,7 @@ export default function SettingsPage() {
                       ? t('settings.view.plan.narrow', language)
                       : null;
                   return (
-                    <FormItem className="space-y-3">
+                    <FormItem className="gap-3">
                       <SegmentedControl
                         ariaLabel={t('settings.view.title', language)}
                         value={choice}
@@ -348,7 +348,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Train Preferences */}
-          <Card className="bg-card border-border/70 shadow-sm rounded-xl">
+          <Card className="bg-card border-border/70 shadow-xs rounded-xl">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <Zap className="w-4 h-4 text-muted-foreground" /> {t('settings.trains', language)}
@@ -361,7 +361,7 @@ export default function SettingsPage() {
                 name="excludeFernverkehr"
                 render={({ field }) => (
                   // Same direction as the Planner switch: on means long-distance trains are included.
-                  <FormItem className="flex items-center gap-3 space-y-0">
+                  <FormItem className="flex items-center gap-3">
                     <div className="flex-1">
                       <FormLabel className="cursor-pointer font-medium">{t('settings.trains.longDistance', language)}</FormLabel>
                       <FormDescription aria-live="polite">
@@ -387,11 +387,11 @@ export default function SettingsPage() {
           {/* Routing: home and work in one section that opens on demand */}
           <Collapsible open={routingOpen} onOpenChange={setRoutingOpen} className="space-y-4">
             {/* Scroll margin keeps the section clear of the sticky title bar and settings header. */}
-            <Card id="routing" className="bg-card border-border/70 shadow-sm rounded-xl scroll-mt-[calc(7.5rem+var(--safe-top))]">
+            <Card id="routing" className="bg-card border-border/70 shadow-xs rounded-xl scroll-mt-[calc(7.5rem+var(--safe-top))]">
               <CollapsibleTrigger asChild>
                 <button
                   type="button"
-                  className="w-full flex items-center gap-3 p-6 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full flex items-center gap-3 p-6 text-left rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
