@@ -52,6 +52,8 @@ layer(base);
   --color-late: hsl(var(--late));
   --color-soon: hsl(var(--soon));
   --color-hurry: hsl(var(--hurry));
+  --color-regular: hsl(var(--regular));
+  --color-regular-tint: hsl(var(--regular-tint));
 
   --font-sans: 'Inter', sans-serif;
   /* Times, lines and track numbers: a wide technical mono that reads like a departure board */
@@ -191,6 +193,9 @@ layer(base);
     --soon: 38 95% 30%;
     /* "Only if you hurry": dark red, set apart from the orange of delays; always paired with "+N" or a warning text */
     --hurry: 0 80% 34%;
+    /* The regular train ("Stammzug"): its own violet, set apart from the blue of a remembered connection */
+    --regular: 280 60% 42%;
+    --regular-tint: 280 100% 96%;
 
     --radius: 0.5rem;
   }
@@ -220,6 +225,8 @@ layer(base);
     --late: 25 100% 62%;
     --soon: 45 95% 58%;
     --hurry: 0 75% 60%;
+    --regular: 280 70% 68%;
+    --regular-tint: 280 35% 22%;
   }
 
   body {

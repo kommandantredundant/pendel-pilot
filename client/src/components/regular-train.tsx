@@ -61,12 +61,13 @@ export function WeekdayToggles({ days, onChange, className }: { days: number[]; 
 }
 
 /** Small label naming the regular train and its days. */
-export function RegularBadge({ train, className }: { train: RegularTrain; className?: string }) {
+export function RegularBadge({ train, suffix, className }: { train: RegularTrain; suffix?: string; className?: string }) {
   const { language } = useLanguage();
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-regular", className)}>
       <CalendarClock className="w-3.5 h-3.5" aria-hidden />
       {t("regular.short", language)} · {daysLabel(train.days, language)}
+      {suffix && ` · ${suffix}`}
     </span>
   );
 }
@@ -82,8 +83,8 @@ export function RegularButton({ isRegular, onClick, className }: { isRegular: bo
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary",
-        isRegular ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary",
+        "inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-regular",
+        isRegular ? "bg-regular text-card" : "text-muted-foreground hover:text-foreground hover:bg-secondary",
         className
       )}
     >
@@ -269,7 +270,7 @@ export function RegularHint({
         })}
       </span>
       {onTake && (
-        <Button type="button" size="sm" className="mt-2.5" onClick={() => onTake(better)}>
+        <Button type="button" size="sm" className="mt-2.5 bg-success text-card hover:bg-success/90" onClick={() => onTake(better)}>
           {t("regular.hint.take", language)}
         </Button>
       )}
@@ -294,11 +295,11 @@ function HintBox({
       role="status"
       className={cn(
         "rounded-xl px-4 py-3 flex gap-2.5 text-sm text-left",
-        tone === "warn" ? "bg-late/10 border border-late/40" : "bg-primary-tint border border-primary/30",
+        tone === "warn" ? "bg-late/10 border border-late/40" : "bg-regular-tint border border-regular/30",
         className
       )}
     >
-      <Icon className={cn("w-4 h-4 mt-0.5 shrink-0", tone === "warn" ? "text-late" : "text-primary")} aria-hidden />
+      <Icon className={cn("w-4 h-4 mt-0.5 shrink-0", tone === "warn" ? "text-late" : "text-regular")} aria-hidden />
       <div className="min-w-0">
         <p className={cn("font-semibold", tone === "warn" ? "text-late" : "text-foreground")}>{title}</p>
         {children && <div className="mt-0.5 text-foreground/90 leading-snug">{children}</div>}

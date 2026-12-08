@@ -48,7 +48,8 @@ import {
   type TransferStatus,
 } from "@/lib/plan";
 import { DashboardBase } from "./dashboard-base";
-import { regularThrough, useRegularResolution } from "@/hooks/use-regular-train";
+import { regularThrough, useRegularResolution, useRegularTrains } from "@/hooks/use-regular-train";
+import { cardTone, type CardTone } from "@/lib/card-tone";
 import { fill, RegularButton, RegularHint, useRegularDialog } from "@/components/regular-train";
 import { centredSlice, isRegular, shouldCentre } from "@/lib/regular-train";
 
@@ -183,6 +184,7 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
   const isNow = anchor.kind === "now";
   const regular = useRegularResolution(destination, isError ? undefined : journeys, timelineModes(mode), now, { enabled: isNow, record: isNow });
   const regularDialog = useRegularDialog(destination);
+  const { thresholdSeconds } = useRegularTrains();
   // From an hour before the regular train until it has left, "now" centres on it.
   const centre = isNow && shouldCentre(regular.resolution, regular.train, now);
   const centreOn = centre && regular.resolution.state === "active" ? regular.resolution.suggestion : undefined;
@@ -436,19 +438,24 @@ export function DashboardPlan({ destination }: { destination: "work" | "home" })
           </div>
         ) : (
           <ol className={cn("divide-y divide-border/70 transition-opacity", isFetching && "opacity-60")}>
-            {sorted.map((suggestion, index) => (
-              <PlanRow
-                key={connectionKey(suggestion)}
-                suggestion={suggestion}
-                index={index}
-                mode={mode}
-                axis={axis}
-                now={now}
-                regular={isRegular(suggestion, regular.train)}
-                better={!!better && connectionKey(better) === connectionKey(suggestion)}
-                onRegular={() => regularDialog.openFor(suggestion)}
-              />
-            ))}
+            {sorted.map((suggestion, index) => {
+              const regularRow = isRegular(suggestion, regular.train);
+              const betterRow = !!better && connectionKey(better) === connectionKey(suggestion);
+              return (
+                <PlanRow
+                  key={connectionKey(suggestion)}
+                  suggestion={suggestion}
+                  index={index}
+                  mode={mode}
+                  axis={axis}
+                  now={now}
+                  regular={regularRow}
+                  better={betterRow}
+                  tone={betterRow ? "better" : cardTone(suggestion, regularRow ? "regular" : "next", { thresholdSeconds }).tone}
+                  onRegular={() => regularDialog.openFor(suggestion)}
+                />
+              );
+            })}
           </ol>
         )}
         </div>
@@ -586,7 +593,7 @@ function Legend({ language, regular }: { language: Language; regular: boolean })
     <div className="flex items-center gap-4 text-xs text-muted-foreground" aria-hidden>
       {regular && (
         <span className="flex items-center gap-1.5">
-          <span className="w-0 h-3 border-l-2 border-dashed border-primary" />
+          <span className="w-0 h-3 border-l-2 border-dashed border-regular" />
           {t("regular.short", language)}
         </span>
       )}
@@ -614,6 +621,16 @@ const STRIPES: React.CSSProperties = {
   backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px)",
 };
 
+/** A planner row's tint and left edge by its card tone. */
+const ROW_EDGE: Record<CardTone, string> = {
+  plain: "",
+  pinned: "bg-primary-tint/60 shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
+  regular: "bg-regular-tint/60 shadow-[inset_3px_0_0_0_hsl(var(--regular))]",
+  late: "bg-late/5 shadow-[inset_3px_0_0_0_hsl(var(--late))]",
+  risk: "bg-hurry/5 shadow-[inset_3px_0_0_0_hsl(var(--hurry))]",
+  better: "bg-success/5 shadow-[inset_3px_0_0_0_hsl(var(--success))]",
+};
+
 function PlanRow({
   suggestion,
   index,
@@ -622,6 +639,7 @@ function PlanRow({
   now,
   regular,
   better,
+  tone,
   onRegular,
 }: {
   suggestion: CommuteSuggestion;
@@ -629,10 +647,12 @@ function PlanRow({
   mode: TimelineMode;
   axis: TimeAxis | null;
   now: number;
-  /** The regular train: tinted row with a blue edge. */
+  /** The regular train. */
   regular: boolean;
-  /** The train suggested instead of a late regular train: orange edge. */
+  /** The train suggested instead of a late regular train. */
   better: boolean;
+  /** Edge colour (see `cardTone`). */
+  tone: CardTone;
   onRegular: () => void;
 }) {
   const { language } = useLanguage();
@@ -652,8 +672,7 @@ function PlanRow({
       className={cn(
         ROW_GRID,
         "px-5 py-2.5 hover:bg-secondary/40 transition-colors",
-        regular && "bg-primary-tint/60 shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
-        better && "bg-late/5 shadow-[inset_3px_0_0_0_hsl(var(--late))]",
+        ROW_EDGE[tone],
         missed && "opacity-50"
       )}
       title={missed ? t("journey.missed", language) : regular ? t("regular.short", language) : better ? t("regular.tag.better", language) : undefined}
@@ -730,7 +749,7 @@ function PlanRow({
               <AlertTriangle className={cn("w-4 h-4", TRANSFER_TEXT[worst.status])} aria-label={transferLabel(worst, language)} />
             )}
           </span>
-          {better && <span className="text-[11px] font-medium leading-tight text-late">{t("regular.tag.better", language)}</span>}
+          {better && <span className="text-[11px] font-medium leading-tight text-success">{t("regular.tag.better", language)}</span>}
         </div>
         <RegularButton isRegular={regular} onClick={onRegular} className="-mt-1 -mr-2 shrink-0" />
       </div>
@@ -962,7 +981,7 @@ function RegularLine({ axis, at }: { axis: TimeAxis; at: number | undefined }) {
     <div className={cn(ROW_GRID, "absolute inset-0 px-5 pointer-events-none")} aria-hidden>
       <span />
       <div className="relative h-full">
-        <span className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-2 border-dashed border-primary/70" style={{ left: `${axisPercent(axis, at)}%` }} />
+        <span className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-2 border-dashed border-regular/70" style={{ left: `${axisPercent(axis, at)}%` }} />
       </div>
     </div>
   );

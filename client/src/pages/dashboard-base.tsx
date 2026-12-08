@@ -7,12 +7,14 @@ import { JOURNEY_RESULTS, useJourneysWithRefresh } from "@/hooks/use-transport";
 import { useNowRefill } from "@/hooks/use-now-refill";
 import { countedModes, type ModePreference } from "@/lib/glance";
 import { connectionKey, reachableBy, selectNowRows } from "@/lib/plan";
-import { regularThrough, useRegularResolution } from "@/hooks/use-regular-train";
+import { regularThrough, useRegularResolution, useRegularTrains } from "@/hooks/use-regular-train";
+import { cardTone, toneReasonText, TONE_TEXT } from "@/lib/card-tone";
 import { RegularBadge, RegularButton, RegularHint, useRegularDialog } from "@/components/regular-train";
 import { isRegular } from "@/lib/regular-train";
 import { format, parseISO } from "date-fns";
 import { useSettings as useUserConfig } from "@/hooks/use-settings";
 import { JourneyCard } from "@/components/journey-card";
+import { cn } from "@/components/layout";
 import { ErrorDisplay } from "@/components/error-display";
 import { JourneyRefreshButton } from "@/components/journey-refresh-button";
 import { Button } from "@/components/ui/button";
@@ -76,6 +78,7 @@ export function DashboardBase({ destination }: DashboardBaseProps) {
   const isNow = timePlanning === "now";
   const regular = useRegularResolution(destination, isError ? undefined : journeys, modes, now, { enabled: isNow, record: isNow });
   const regularDialog = useRegularDialog(destination);
+  const { thresholdSeconds } = useRegularTrains();
   const regularSuggestion = regular.resolution.state === "active" ? regular.resolution.suggestion : undefined;
   const better = regular.resolution.state === "active" ? regular.resolution.better : undefined;
   const shown = useMemo(() => {
@@ -284,18 +287,24 @@ export function DashboardBase({ destination }: DashboardBaseProps) {
               {shown?.map((journey, index) => {
                 const regularCard = isRegular(journey, regular.train);
                 const betterCard = !!better && connectionKey(journey) === connectionKey(better);
+                const { tone, reason } = betterCard
+                  ? { tone: "better" as const, reason: undefined }
+                  : cardTone(journey, regularCard ? "regular" : "next", { thresholdSeconds });
+                const reasonText = toneReasonText(reason, language);
                 return (
                   <Fragment key={`${connectionKey(journey)}#${index}`}>
                     <JourneyCard
                       journey={journey}
                       index={index}
                       preference={destination === "work" ? settings.stationModeFromHome : settings.stationModeFromWork}
-                      highlight={regularCard ? "regular" : betterCard ? "better" : undefined}
+                      highlight={tone}
                       label={
                         regularCard && regular.train ? (
-                          <RegularBadge train={regular.train} />
+                          <RegularBadge train={regular.train} suffix={reasonText} className={TONE_TEXT[tone]} />
                         ) : betterCard ? (
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-late">{t('regular.tag.better', language)}</span>
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-success">{t('regular.tag.better', language)}</span>
+                        ) : reasonText ? (
+                          <span className={cn("text-[11px] font-semibold uppercase tracking-wider", TONE_TEXT[tone])}>{reasonText}</span>
                         ) : undefined
                       }
                       action={<RegularButton isRegular={regularCard} onClick={() => regularDialog.openFor(journey)} />}
