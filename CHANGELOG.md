@@ -2,7 +2,7 @@
 
 Publishing a GitHub release deploys that version to Cloudflare Pages (see README, "Releases and deployment").
 
-## Unreleased
+## 0.6.0
 
 - **Colour frames re-coded:** the frame of a connection now says only two things: whose connection it is, and whether it is disrupted. How urgent leaving is shows in the countdown alone.
   - **Blue** is a remembered connection, **violet** (new) your usual connection, with its own violet calendar icon, button, hints and Planner line. Taking another connection instead of the usual one is now blue (your own choice) instead of orange.
