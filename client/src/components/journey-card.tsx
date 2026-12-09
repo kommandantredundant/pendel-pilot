@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/language-context";
 import { t } from "@/lib/i18n";
 import { modeStatus, TRAVEL_MODES, type ModePreference, type TravelMode } from "@/lib/glance";
 import { TrainIcon } from "@/components/train-icon";
+import { TONE_FRAME, type CardTone } from "@/lib/card-tone";
 
 interface JourneyCardProps {
   journey: {
@@ -42,8 +43,8 @@ interface JourneyCardProps {
   index: number;
   /** Preferred way to the station for this direction: it comes first and stands out; "both" treats them equally. */
   preference?: ModePreference;
-  /** Frame the card: the regular train (blue) or the train suggested instead of it (orange). */
-  highlight?: "regular" | "better";
+  /** Frame colour (see `cardTone`). */
+  highlight?: CardTone;
   /** Line above the sections, e.g. the regular-train badge. */
   label?: ReactNode;
   /** Button in the top right corner, e.g. "Remember as regular train". */
@@ -75,7 +76,7 @@ export function JourneyCard({ journey, index, preference = "both", highlight, la
       transition={{ duration: 0.2, delay: index * 0.04 }}
       className={cn(
         "relative bg-card rounded-xl border shadow-xs",
-        highlight === "regular" ? "border-primary/70 ring-1 ring-primary/40" : highlight === "better" ? "border-late/60 ring-1 ring-late/30" : "border-border/70"
+        TONE_FRAME[highlight ?? "plain"]
       )}
     >
       {action && <div className="absolute right-1.5 top-1.5 z-10">{action}</div>}

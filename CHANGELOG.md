@@ -4,6 +4,12 @@ Publishing a GitHub release deploys that version to Cloudflare Pages (see README
 
 ## Unreleased
 
+- **Colour frames re-coded:** the frame of a connection now says only two things: whose connection it is, and whether it is disrupted. How urgent leaving is shows in the countdown alone.
+  - **Blue** is a remembered connection, **violet** (new) your usual connection, with its own violet calendar icon, button, hints and Planner line. Taking another connection instead of the usual one is now blue (your own choice) instead of orange.
+  - **Orange** means disrupted but still possible: your connection is late beyond your delay threshold ("8 min late" in the title), a transfer got tight, or a stand-in for a cancelled usual connection. **Red** means a transfer is at risk, on the big card, en route, in the classic view and in Planner. Transfers that are planned short are how the connection always is and are not flagged.
+  - **Green** marks the faster train instead of a late usual connection, with a green "Take this one" button.
+  - **Hurrying no longer turns the frame red;** the countdown is red from under 3 minutes and while hurrying (it was orange under 3 minutes).
+  - In "More connections" the row of the connection in the big card carries the card's frame. "Remembered connection no longer possible" is now an orange warning, and the other-mode line ("On foot … in 6 min") is neutral grey instead of blue.
 - **Tailwind CSS 4:** the styles moved from `tailwind.config.ts` into `client/src/index.css` (`@theme`), with tailwind-merge 3 and tw-animate-css instead of tailwindcss-animate; the unused typography plugin is gone. Pages look the same as before (compared screenshot by screenshot, light and dark). One deliberate difference: the station search field now has the light border it always asked for, like the other fields, instead of a dark one.
 
 ## 0.5.1
